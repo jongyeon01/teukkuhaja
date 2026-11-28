@@ -10,12 +10,9 @@
     "dev:vinext": "vite dev --port 3001",
     "build:vinext": "vite build",
     "start:vinext": "vite preview",
-    "deploy:vinext": "vinext-cloudflare deploy",
-    "deploy:response-store": "cf deploy --prebuilt --mode production --worker teukkuhaja-response-store"
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
-    "@cloudflare/workers-response-store": "^1.2.1",
-    "@vinext/cloudflare": "^1.5.0",
     "next": "16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -25,7 +22,6 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.0-rc.6",
     "@tailwindcss/postcss": "^4.3.5",
-    "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
