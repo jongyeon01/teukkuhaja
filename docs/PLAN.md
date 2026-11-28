@@ -173,7 +173,7 @@
   - 서비스명 확정 → 도메인 구매(§1 종료 직후 예정이던 항목 — 미완료)
   - 애널리틱스: Supabase `events` 테이블로 결정(ADR-003) — 별도 계정 불필요
   - Supabase 프로젝트 생성(**서울 리전** — OQ-006 해소), **Cloudflare Workers 연결**(Git 연동 자동 배포·프리뷰 URL 확인), Next.js 어댑터 확정: `npx vinext check` 통과 시 vinext, 미달 시 OpenNext(ADR-006)
-  - **Workers 무료 플랜 한도 실측(RISK-010)**: SCR-002~004 SSR 1회 요청 CPU 시간이 10ms 이내인지 샘플 페이지로 확인. proxy matcher에서 정적 파일 경로 제외·`assets.run_worker_first` 미사용 확인(정적 파일은 한도 미포함). 월 고정비 상한 결정 시 Paid 전환 기준(계정 월 최소 $5) 반영 <!-- 증빙: docs/evidence/2026-11-25_cloudflare-workers-pricing_after -->
+  - **Workers 무료 플랜 한도 실측(RISK-010)**: SCR-002~004 SSR 1회 요청 CPU 시간이 10ms 이내인지 샘플 페이지로 확인. proxy matcher에서 정적 파일 경로 제외. vinext는 `htmlHandling: none` + `runWorkerFirst: ["/*", "!/_next/static/*"]`가 기본값이라(vinext `dist/init-cloudflare.js` `DEFAULT_RUN_WORKER_FIRST`) `_next/static` 밖의 정적 파일(`public/`)도 Worker를 거쳐 하루 한도에 포함된다 — 트리·장식 SVG는 `public/`에 두지 말고 import해 빌드 산출물(`_next/static`)로 내보낸다. 월 고정비 상한 결정 시 Paid 전환 기준(계정 월 최소 $5) 반영
   - **Supabase Auth 설정**: Anonymous Sign-Ins 활성, CAPTCHA 보호 = Turnstile 연결, 익명 로그인 IP 빈도 제한 30회/시간 유지 확인(OQ-003 해소, 상향 조건은 MVP RISK-008), manual linking 비활성 유지(영구 계정 전환은 Phase 2)
   - **Realtime 설정**: "Allow public access" 비활성(private 채널 강제)
   - **Cloudflare Turnstile** 사이트 키 발급(무료 확인 완료 — OQ-011 해소), 시크릿 키는 Supabase Auth CAPTCHA 설정에 등록
