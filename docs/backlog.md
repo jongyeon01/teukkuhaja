@@ -15,7 +15,6 @@
 - (출시 후 검토) 신고 기능
 - (출시 후 검토) 카카오톡 SDK 공유
 - (Phase 2) 스마트폰 지원 — 판정일 `page_viewed(MOBILE_BLOCKED)` 비율로 재검토(RISK-009)
-- (발동 조건부) 문의 폼(DB 저장) — 문의 주 5건 이상 또는 방·브라우저 정보 필요 시
 - (Phase 2) 익명→영구 계정 전환(`linkIdentity`·`updateUser`) — 발동 시 spec §7 강제 트리거: 계정 삭제 F- 필수 + RLS 정책 `is_anonymous` 재검토
 
 ## 개선
