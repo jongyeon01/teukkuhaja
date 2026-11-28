@@ -145,3 +145,15 @@
 - **결과:**
   - PRD `19_환경_설정_배포`에 partial 3건의 조치(Tailwind를 Vite 플러그인으로, React Compiler를 vinext 옵션으로, cacheComponents 끄기)를 기록했다.
   - `23_미해결질문`의 §0 확인 항목은 디자인 토큰만 남았다.
+
+## 2026-11-28 — 증빙 주석 정리, vinext 기본 라우팅 확인, CAPTCHA 보류
+
+- **무엇을:**
+  - 사용자가 `docs/evidence/`를 삭제해, 문서 7개에 남은 `<!-- 증빙: … -->` 주석을 지웠다. 위 2026-11-25·27 기록에 적힌 증빙 폴더는 현재 없다.
+  - vinext init이 넣은 `runWorkerFirst: ["/*", "!/_next/static/*"]`가 vinext 기본값임을 확인하고, RISK-010 완화책을 고쳤다.
+- **어떻게:** `node_modules/vinext/dist/init-cloudflare.js`의 `DEFAULT_RUN_WORKER_FIRST`를 근거로 했다(`htmlHandling: none`이라 Worker가 라우팅을 맡는다).
+- **왜:** "`run_worker_first` 미사용"이라는 기존 완화책은 vinext 구조상 지킬 수 없다. 대신 트리·장식 SVG를 `public/`이 아니라 import해 `_next/static`으로 내보내, Worker 요청 수를 줄이는 방식으로 바꿨다.
+- **결과:**
+  - PLAN §0, MVP RISK-010, PRD 19를 갱신했다.
+  - Supabase 서울 프로젝트의 익명 로그인 켜기와 Realtime 공개 접근 끄기는 사용자가 완료했다.
+  - CAPTCHA(Turnstile)는 Cloudflare 이메일 검증 장애로 보류 중이다. 출시 전 필수 항목이다(BR-014).
