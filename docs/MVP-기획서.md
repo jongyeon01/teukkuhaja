@@ -1,10 +1,10 @@
 ---
 doc_id: MVP-001
 title: 우리들의 작은 트리
-version: 1.0.1
-status: Approved
+version: 1.1.0
+status: Draft
 owner: jongyeon
-last_updated: 2026-11-25
+last_updated: 2026-11-28
 tier: Scale
 tier_evidence: { L1: false, L2: false, L3: true, L4: false, L5: false }
 ---
@@ -51,7 +51,7 @@ tier_evidence: { L1: false, L2: false, L3: true, L4: false, L5: false }
 
 | ID   | 가설                                                                                  | 지표                                                                               | 목표                   | 측정 시점                                                                   | 실패 시 행동                                                                   |
 | ---- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| H-01 | 링크 하나로 친구를 초대하면 실제로 여러 명이 같은 트리에 모인다 (**킬 크라이테리아**) | 방당 평균 누적 참여자 수(생성자 포함, 정원 5명) | ≥ 2명 | 런칭 후 14일(2026-12-24), 생성된 방 ≥ 30개일 때만 판정 — 미만이면 판정 보류 | < 2명 → Pivot(공동 트리 컨셉 재검토) |
+| H-01 | 링크 하나로 친구를 초대하면 실제로 여러 명이 같은 트리에 모인다 (**킬 크라이테리아**) | 방당 평균 누적 참여자 수(생성자 포함, 정원 5명) | ≥ 2명 | 런칭 후 14일(2026-12-29), 생성된 방 ≥ 30개일 때만 판정 — 미만이면 판정 보류 | < 2명 → Pivot(공동 트리 컨셉 재검토) |
 | H-02 | 입장한 친구는 구경에 그치지 않고 직접 꾸민다                                          | 입장 참여자 중 장식 1개 이상 등록 비율                                             | ≥ 60%           | 런칭 후 14일, 참여자 ≥ 60명                                                 | 미달 → Persevere(장식 배치 UX 개선)                                            |
 | H-03 | 친구들은 실제로 **동시에** 접속해 함께 꾸민다(실시간 가치)                            | 참여자 2명 이상인 방 중 2명 이상 동시 접속이 발생한 방 비율                        | ≥ 30%           | 런칭 후 14일, 해당 방 ≥ 20개                                                | 미달 → Pivot(커서 등 실시간 요소 축소, 비동기 중심 단순화)                     |
 | H-04 | 함께 꾸민 트리는 공유로 이어지고 새 방을 만든다                                       | ① 이미지 저장 또는 링크 공유가 발생한 방 비율 ② 다른 방 참여 경험자가 만든 방 비율 | ① ≥ 40% ② ≥ 10% | 런칭 후 14일, 방 ≥ 30개                                                     | 미달 → Persevere(공유 결과물 개선)                                             |
@@ -77,8 +77,9 @@ tier_evidence: { L1: false, L2: false, L3: true, L4: false, L5: false }
 | F-013 | 이용 이벤트 계측           | §16 이벤트를 1st-party 이벤트 테이블에 적재(가설 H-01~H-04 판정용)                                                                                                                | P0       | PP-002, PP-005 |
 | F-014 | 개인정보 처리 고지         | 개인정보처리방침 페이지(수집 항목·보존 기간·국외 이전·문의처) — 계측·닉네임 수집에 따른 법적 고지                                                                                 | P0       | PP-002         |
 | F-020 | 모바일 차단 안내 | 스마트폰 접속 시 요청한 화면 대신 안내 페이지 렌더링. 문구: "더 나은 사용 경험을 위해 PC 환경에 최적화된 서비스입니다. PC에서 접속해 주세요." 방 링크로 들어온 경우 PC 주소창에 직접 입력할 수 있도록 **방 주소(짧은 방 코드 포함)를 크게 표시**. 버튼 없음. 판별 기준은 §7 | P0 | PP-002 |
-| F-021 | 문의·피드백 | 이메일로 수신: 랜딩 푸터·트리 화면 메뉴·안내 페이지에 `mailto:` 링크 + 주소 복사 버튼. DB 저장·폼 없음 | P0 | PP-002 |
+| F-021 | 문의·피드백 | 인앱 문의 폼(랜딩 푸터·트리 화면 메뉴의 모달)으로 접수 → `feedback` 테이블 저장 → Slack 채널 알림(DB 웹훅). 익명 세션 필요(없으면 Turnstile 후 생성). 답장 기능 없음 — Slack·`/admin`은 수신·열람 전용 <!-- 외부 의존성: Slack Incoming Webhook ≈ 0.2일 (PLAN §산정에서 선차감) --> | P0 | PP-002 |
 | F-022 | 짧은 방 코드·코드로 입장 | 방 주소를 PC에서 손으로 칠 수 있는 8자 코드(`ABCD-EFGH`, 헷갈리는 문자 제외)로 발급. 랜딩에 "코드로 입장" 입력칸 | P0 | PP-002 |
+| F-023 | 관리자 문의 확인 | 대시보드에서 만든 고정 관리자 계정 1개(이메일·비밀번호)로 `/admin`에 로그인해 문의 목록을 최신순으로 확인. 앱에 가입 화면 없음, 관리자 외 이메일 가입은 차단 | P0 | PP-002 |
 | F-015 | 애니메이션 고도화          | 장식 배치·점등 시 부드러운 애니메이션                                                                                                                                             | P1       | PP-004         |
 | F-016 | 추천 문구                  | 장식별 마음을 표현하는 추천 문구(스케치 33~44행 예시)                                                                                                                             | P1       | PP-004         |
 | F-017 | 트리 테마 추가             | 트리 디자인 테마 선택                                                                                                                                                             | P1       | PP-001         |
@@ -103,7 +104,6 @@ tier_evidence: { L1: false, L2: false, L3: true, L4: false, L5: false }
 | 카카오톡 SDK 공유            | 외부 앱 키·심사 의존. MVP는 Web Share API + URL 복사로 카카오톡 전달      |
 | 공유 이미지에 메시지 포함    | 공개 SNS에 친구 메시지가 노출되는 문제 → 이미지에는 트리·장식·참여 인원만 |
 | 스마트폰 지원                | 2026-11-25 사용자 결정으로 PC·태블릿 전용. 재검토 근거: 판정일의 `page_viewed(MOBILE_BLOCKED)` 비율(RISK-009) |
-| 문의 폼(DB 저장)             | MVP는 이메일로 충분. 문의가 주 5건 이상이거나 방 정보·브라우저 정보를 함께 받아야 할 때 재검토 |
 
 ## 6. 사용자 플로우
 
@@ -136,6 +136,8 @@ flowchart TD
 | 꾸미기  | 네트워크 오프라인                              | 편집 비활성 + 오프라인 배너, 복귀 시 재조회                       | SCR-003 Offline                  |
 | 꾸미기  | 조명 연타                                      | 쿨다운 동안 토글 비활성 (`ERR-LIGHT-001`)                         | SCR-003 Loaded                   |
 | 공유    | 브라우저에서 이미지 다운로드·Web Share 미지원(주로 데스크톱 Web Share) | Web Share 버튼 숨김, 이미지 저장 + URL 복사로 폴백 | SCR-004 Partial |
+| 문의    | 문의 전송 실패(길이 위반·빈도 초과·서버 오류) | 모달 유지 + 오류 표시 (`ERR-FB-001`/`ERR-RATE-001`), Slack 알림 실패는 사용자에게 노출하지 않음(DB 저장이 성공 기준) | SCR-001/SCR-003 Error |
+| 관리자  | 로그인 실패·관리자 아닌 계정·세션 만료 | 로그인 폼 유지 + 오류 (`ERR-ADMIN-002`), 목록은 RLS로 빈 결과 (`ERR-ADMIN-001`) | SCR-006 Error/NoPermission |
 
 <!-- Happy Path는 단 1개. 모든 mermaid 노드에 SCR-NNN 포함 -->
 
@@ -150,6 +152,7 @@ graph TD
     SCR-003 --> SCR-004[공유]
     SCR-004 --> SCR-003
     SCR-001 --> SCR-005[개인정보처리방침]
+    SCR-006[관리자 /admin]
 ```
 
 ### 라우트 표
@@ -161,9 +164,11 @@ graph TD
 | 트리 꾸미기      | SCR-003 | `/t/[slug]`       | 필요 (익명 세션 + 해당 방 참여자)                |
 | 공유             | SCR-004 | `/t/[slug]/share` | 필요 (익명 세션 + 해당 방 참여자)                |
 | 개인정보처리방침 | SCR-005 | `/privacy`        | 불필요                                           |
+| 관리자           | SCR-006 | `/admin`          | 필요 (고정 관리자 계정 로그인 — 익명 세션 불가) |
 
 - 위생 페이지(404·에러)는 SCR이 아닌 공통 구현 항목으로 처리한다(PLAN §4).
 - **모바일 안내 페이지(F-020)는 SCR이 아닌 공통 가드다.** 모든 라우트에 적용되며 `/privacy`(SCR-005)만 예외다(법적 고지는 어떤 기기에서도 열람 가능해야 함). 판별은 Next.js 요청 단계(proxy)에서 한다. 기준은 `Sec-CH-UA-Mobile: ?1` 헤더 또는 User-Agent에 `Mobi` 포함이다(MDN "Browser detection using the user agent" 권장 방식). iPadOS Safari는 데스크톱 UA를, Android 태블릿은 `Mobi` 없는 UA를 보내므로 태블릿은 통과한다. 안내 페이지에도 같은 OG 메타데이터를 넣어 카카오톡 링크 미리보기는 유지한다.
+- **`/admin`(SCR-006)은 검색 노출 금지**(`noindex`), 링크는 서비스 어디에도 두지 않는다. 모바일 가드는 그대로 적용(관리자도 PC 사용).
 - **링크 미리보기(OG) 문구:** 모든 페이지의 OG 설명에 "💻 PC에서 열어주세요"를 넣어 받는 사람이 누르기 전에 보게 한다(예: 제목 "우리들의 작은 트리", 설명 "친구들과 같은 트리를 실시간으로 꾸며요 · 💻 PC에서 열어주세요"). 최종 문구는 PRD `UX카피사전`에서 확정.
 - **방 코드(F-022):** 라우트의 `[slug]`는 8자 방 코드다. `/t/abcdefgh`·`/t/ABCD-EFGH` 모두 정규화해 같은 방으로 연결한다.
 - 익명 세션에 의존하는 SCR-002~SCR-004는 동적 렌더링으로 구현한다(Supabase 문서: 정적 렌더링 시 사용자 메타데이터가 익명 사용자 간 캐시된 사례 보고). SCR-001·SCR-005는 세션과 무관해 정적 렌더링 가능.
@@ -179,8 +184,9 @@ graph TD
 | EL-LANDING-001 | 슬로건 헤드라인 "멀리 있어도, 같은 트리 아래." | 텍스트(h1) | Y | 서버 렌더링 |
 | EL-LANDING-002 | 트리 만들기 CTA | 버튼 | Y | 세션 없으면 Turnstile 검증 → `POST /auth/v1/signup`(익명) → RPC `create_room` 호출 → SCR-002 이동. 요청 중 중복 클릭 방지 |
 | EL-LANDING-003 | 서비스 소개(트리 일러스트 + 만들기·초대·함께 꾸미기 3단계) | 섹션 | Y | 따뜻한 크리스마스 톤 |
-| EL-LANDING-004 | 푸터(개인정보처리방침 링크·문의·피드백 이메일) | 링크 | Y | → SCR-005, `mailto:` + 주소 복사 버튼(`OQ-012`) |
+| EL-LANDING-004 | 푸터(개인정보처리방침 링크·문의하기) | 링크·버튼 | Y | → SCR-005, 문의하기 → EL-LANDING-008 모달 |
 | EL-LANDING-005 | 코드로 입장 입력칸 + 이동 버튼 | 텍스트 입력 | Y | 방 코드 8자(하이픈·대소문자 무시, `BR-012` 정규화) → `/t/{code}/join`. 형식 불일치는 즉시 안내, 없는 코드는 SCR-002 Error |
+| EL-LANDING-008 | 문의 모달(문의 내용 1~500자 + 보내기) | 모달 폼 | Y | 세션 없으면 Turnstile → 익명 로그인 후 `POST /rest/v1/feedback`. `BR-017`·`BR-010`. SCR-003 EL-TREE-014와 같은 컴포넌트 |
 
 **화면 상태**
 | 상태 | UI |
@@ -232,7 +238,8 @@ graph TD
 | EL-TREE-008 | 조명 ON/OFF 토글 | 토글 | Y | `BR-009` 쿨다운 동안 비활성 |
 | EL-TREE-009 | 공유 버튼 | 버튼 | Y | → SCR-004 |
 | EL-TREE-010 | 연결 상태 배너 | 배너 | N | Offline/Partial 시에만 |
-| EL-TREE-011 | 문의·피드백 링크 | 링크 | Y | 헤더 메뉴, `mailto:` + 주소 복사(`OQ-012`) |
+| EL-TREE-011 | 문의하기 메뉴 | 버튼 | Y | 헤더 메뉴 → EL-TREE-014 모달 |
+| EL-TREE-014 | 문의 모달 | 모달 폼 | N | EL-LANDING-008과 같은 컴포넌트(`page_code=TREE`, `room_id` 함께 저장) |
 
 **화면 상태**
 | 상태 | UI |
@@ -286,6 +293,27 @@ graph TD
 | NoPermission | 해당 없음 |
 | Partial | 해당 없음 |
 
+### SCR-006: 관리자
+
+**구성 요소**
+| EL-ID | 요소 | 타입 | 필수 | 비고/조건 |
+| ---- | ---- | ---- | ---- | ---- |
+| EL-ADMIN-001 | 로그인 폼(이메일·비밀번호·Turnstile) | 폼 | Y | `POST /auth/v1/token?grant_type=password`(`signInWithPassword`), `BR-021` |
+| EL-ADMIN-002 | 문의 목록(접수 시각·화면·방 코드·내용) | 표 | Y | `GET /rest/v1/feedback` 최신순, `BR-019` |
+| EL-ADMIN-003 | 로그아웃 | 버튼 | Y | `POST /auth/v1/logout` |
+| EL-ADMIN-004 | 오류 메시지 | 인라인 텍스트 | N | `ERR-ADMIN-001`·`ERR-ADMIN-002` |
+
+**화면 상태**
+| 상태 | UI |
+| ---- | ---- |
+| Empty | 문의 0건 — "아직 문의가 없어요" |
+| Loaded | 문의 목록 |
+| Loading | 목록 스켈레톤 |
+| Error | 로그인 실패·조회 실패 + 재시도 |
+| Offline | 연결 안내 |
+| NoPermission | 관리자 아닌 세션(익명 세션 포함) — 로그인 폼 표시, 목록 미조회 |
+| Partial | 해당 없음 |
+
 ## 9. 도메인 규칙 & 상태 전이
 
 ### 비즈니스 규칙
@@ -301,13 +329,18 @@ graph TD
 | BR-007 | 장식 좌표는 0~1 정규화 범위, 유형은 6종 enum 중 하나. 생성 시 `participant_id`·`room_id`는 본인 참여 행과 일치해야 함 | DB CHECK·enum + RLS INSERT 정책 | ERR-ORN-003 |
 | BR-008 | 방당 장식 최대 50개 | `ornaments` BEFORE INSERT 트리거 | ERR-ORN-004 |
 | BR-009 | 조명은 마지막으로 처리된 요청 상태를 적용, 같은 참여자는 2초 쿨다운. `tree_rooms` 직접 UPDATE 권한 없음 | RPC `set_lights` | ERR-LIGHT-001 |
-| BR-010 | 요청 빈도 제한: 익명 로그인 IP당 시간당 30회(Supabase Auth 기본값 유지 — 상향 조건은 RISK-008) / 방 생성 사용자당 시간당 20개 / 장식 생성 참여자당 분당 20개 / 이벤트 기록 사용자당 분당 50개 | Supabase Auth 설정 + RPC `create_room` + `ornaments`·`events` BEFORE INSERT 트리거 | ERR-RATE-001 |
+| BR-010 | 요청 빈도 제한: 익명 로그인 IP당 시간당 30회(Supabase Auth 기본값 유지 — 상향 조건은 RISK-008) / 방 생성 사용자당 시간당 20개 / 장식 생성 참여자당 분당 20개 / 이벤트 기록 사용자당 분당 50개 / **문의 접수 사용자당 시간당 5건** | Supabase Auth 설정 + RPC `create_room` + `ornaments`·`events`·`feedback` BEFORE INSERT 트리거 | ERR-RATE-001 |
 | BR-011 | 방 상태 조회·쓰기는 익명 세션(JWT) 필요 | RLS(`authenticated` 역할에만 정책) | ERR-AUTH-001 |
 | BR-012 | 방 코드는 하이픈 제거·대문자화로 정규화 후 조회. 형식이 맞지 않거나 존재하지 않는 방은 존재하지 않음으로 응답 | 화면 SCR-001(형식) + RPC `get_room_summary`·`join_room` | ERR-ROOM-002 |
 | BR-013 | 방 상태(장식·메시지·참여자·조명) 조회·쓰기와 실시간 채널 구독·전송은 해당 방 참여자만 가능. 비참여자에게는 빈 결과 | RLS(`tree_rooms`·`participants`·`ornaments`·`realtime.messages` SELECT/INSERT 정책) | ERR-AUTH-002 |
 | BR-014 | 익명 세션 생성은 Turnstile 검증 통과가 필수 | Supabase Auth CAPTCHA 보호 설정 | ERR-AUTH-003 |
 | BR-015 | 닉네임 허용 문자는 한글 완성형(가-힣)·한글 자모(ㄱ-ㅎ, ㅏ-ㅣ)·영문 대소문자·숫자·공백(앞뒤 제외)·`_` `-` `.`만. 이모지·기타 기호·보이지 않는 문자 불가. 메시지는 이모지 허용(`BR-005`) | 화면 SCR-002 + DB CHECK(허용 문자 정규식) | ERR-JOIN-003 |
 | BR-016 | 만 14세 미만은 이용 불가. 입장 시 "만 14세 이상입니다" 확인을 필수로 받는다(자기 확인 방식, 동의 기록은 저장하지 않음) | 화면 SCR-002 + RPC `join_room`(`age_confirmed = true` 아니면 거부) | ERR-JOIN-004 |
+| BR-017 | 문의 내용은 앞뒤 공백 제거·NFC 후 보이는 글자 1~500자. 연락처(이메일 등) 입력란은 두지 않는다 | 화면 모달 + DB CHECK(내용 코드포인트 ≤ 2000 백스톱) | ERR-FB-001 |
+| BR-018 | 문의 접수는 익명 세션 필요, 본인 `user_id`로만 기록. 접수 후 수정·삭제 불가 | RLS(`feedback` INSERT만 허용) | ERR-AUTH-001 |
+| BR-019 | 문의 조회는 고정 관리자 계정(`auth.uid()` = 관리자 UUID, `is_anonymous = false`)만 가능. 그 외 세션은 빈 결과 | RLS(`feedback` SELECT 정책) | ERR-ADMIN-001 |
+| BR-020 | 익명 사용자 외의 신규 가입(이메일 등)은 모두 거부. 관리자 계정은 대시보드에서 수동 생성 | Supabase Auth Before User Created 훅 | ERR-AUTH-004 |
+| BR-021 | 관리자 로그인은 이메일·비밀번호 + Turnstile 검증 통과 필요(`OQ-013` 해소 — 로그인 폼에 Turnstile 적용) | Supabase Auth | ERR-ADMIN-002 |
 
 <!-- 모든 BR은 하나의 ERR 코드에 매핑 -->
 
@@ -351,6 +384,9 @@ stateDiagram-v2
 | 참여자(이 방) | 실시간 private 채널 `room:{slug}`(Presence·커서 송수신, 변경 알림 수신) | R/W | R/W(같은 방만) — 영구 상태 변경은 DB 트리거만 송신(ADR-002) |
 | 참여자(A방) | B방 상태·장식·채널 | — | - (빈 결과·구독 거부, `ERR-AUTH-002`) |
 | 모든 사용자 | `tree_rooms` 직접 UPDATE, `participants` 직접 INSERT/UPDATE/DELETE, `banned_words` | - | - (권한 미부여 — RPC로만) |
+| 익명 사용자·참여자 | 문의 — `feedback` | W(생성만, 본인 `user_id`) | - (조회·수정·삭제 불가 — 본인 문의도 조회 불가) |
+| 관리자(고정 계정) | 문의 — `feedback` | R(전체) | R(전체) — 수정·삭제 없음 |
+| 관리자(고정 계정) | 방 상태·장식·참여자·채널 | - | - (참여자가 아니므로 `BR-013` 그대로 적용) |
 
 ## 11. 데이터 모델
 
@@ -360,6 +396,7 @@ stateDiagram-v2
 erDiagram
     auth_users ||--o{ participants : "is"
     auth_users ||--o{ tree_rooms : creates
+    auth_users ||--o{ feedback : submits
     tree_rooms ||--o{ participants : has
     tree_rooms ||--o{ ornaments : has
     participants ||--o{ ornaments : places
@@ -408,6 +445,14 @@ erDiagram
     banned_words {
         text word PK "금칙어(정규화 형태), 클라이언트 접근 불가"
     }
+    feedback {
+        bigint id PK
+        uuid user_id FK "[PII] 가명 ID, auth.users ON DELETE SET NULL"
+        text message "[PII] 보이는 글자 1~500자(DB 상한 코드포인트 2000), 자유 입력"
+        text page_code "LANDING|TREE"
+        uuid room_id "nullable, FK 없음"
+        timestamptz created_at
+    }
 ```
 
 ### 제약조건
@@ -418,6 +463,7 @@ erDiagram
 | participants | UNIQUE(`room_id`, `user_id`), UNIQUE(`room_id`, `nickname_key`), CHECK(`char_length(nickname)` BETWEEN 1 AND 10), CHECK(`nickname` ~ 허용 문자 정규식 — `BR-015`), FK `room_id` ON DELETE CASCADE, FK `user_id` → `auth.users` ON DELETE CASCADE |
 | ornaments | CHECK(`position_x` BETWEEN 0 AND 1), CHECK(`position_y` BETWEEN 0 AND 1), CHECK(`char_length(message)` ≤ 200), FK `participant_id`·`room_id` ON DELETE CASCADE, BEFORE INSERT/UPDATE 트리거(금칙어·방당 50개·참여자당 분당 20개) |
 | events | CHECK(`name` IN §16 화이트리스트), BEFORE INSERT 트리거(사용자당 분당 50개) |
+| feedback | CHECK(`char_length(message)` BETWEEN 1 AND 2000), CHECK(`page_code IN ('LANDING','TREE')`), FK `user_id` → `auth.users` ON DELETE SET NULL, BEFORE INSERT 트리거(시간당 5건 — `BR-010`), AFTER INSERT Database Webhook(pg_net → Slack에 문의 내용 전문·화면·시각 전송, 웹훅 URL은 Supabase Vault 보관 — ADR-007) |
 | 전 테이블 | RLS 활성. 정책은 아래 표만 존재(그 외 접근은 거부). 앱은 publishable 키 + 사용자 JWT만 사용, secret/service role 키는 마이그레이션·관리 작업 전용(ADR-002) |
 
 **RLS 정책 (BR-006·BR-011·BR-013 강제 지점)**
@@ -433,13 +479,15 @@ erDiagram
 | `ornaments` | authenticated | UPDATE·DELETE | `participant_id`가 본인 참여 행 |
 | `events` | anon | INSERT | `name = 'page_viewed'` AND `user_id IS NULL` |
 | `events` | authenticated | INSERT | `name` 화이트리스트 AND `user_id = auth.uid()` |
+| `feedback` | authenticated | INSERT | `user_id = auth.uid()` AND `is_anonymous = true` |
+| `feedback` | authenticated | SELECT | `auth.uid() = 관리자 UUID` AND `is_anonymous = false` (restrictive) |
 | `realtime.messages` | authenticated | SELECT·INSERT | `extension IN ('broadcast','presence')` AND 토픽 `room:{slug}`의 방에 `is_member` |
 | RPC `get_room_summary` | anon·authenticated | EXECUTE | 인원·정원 여부만 반환 |
 | RPC `create_room`·`join_room`·`set_lights` | authenticated | EXECUTE | security definer, 함수 내부에서 `auth.uid()`·BR 검증 |
 
 - 익명 사용자도 `authenticated` 역할이므로 모든 정책은 `is_anonymous`와 무관하게 위 조건으로만 판단한다. 영구 계정 전환(Phase 2) 도입 시 정책을 재검토한다(Supabase Advisor lint 0012).
-- **파기 정책:** 사용자가 다루는 계정 기능이 없어 계정 삭제 F-는 강제 대상이 아니다(`OQ-009` 해소, 영구 계정 전환 도입 시 재판정). **2027-01-25에 전체 데이터를 일괄 파기한다**(`OQ-005` 해소): tree_rooms·participants·ornaments·events 삭제 후 `delete from auth.users where is_anonymous` 실행. 방에 참여하지 않은 익명 사용자는 생성 30일 경과 시 같은 SQL로 정리한다(Supabase는 익명 사용자 자동 정리를 제공하지 않음). 장식 삭제는 물리 삭제다.
-- **[PII] 인벤토리:** 닉네임·장식 메시지·익명 사용자 UUID는 개인정보(또는 이에 준함)로 보호 관리한다(`OQ-008` 해소). 대상 필드: `auth.users`(가명 ID·접속 시각, **Supabase Auth가 접속 IP를 자동 기록할 수 있음 — 보존 기간은 확인 못 함**), `tree_rooms.created_by`, `participants.user_id`, `participants.nickname`, `ornaments.message`, `events.user_id`. 유출 영향 산정 기준(PLAN §7 유출 대응).
+- **파기 정책:** 사용자가 다루는 계정 기능이 없어 계정 삭제 F-는 강제 대상이 아니다(`OQ-009` 해소, 영구 계정 전환 도입 시 재판정). **2027-01-25에 전체 데이터를 일괄 파기한다**(`OQ-005` 해소): tree_rooms·participants·ornaments·events·feedback 삭제 후 `delete from auth.users where is_anonymous` 실행. 방에 참여하지 않은 익명 사용자는 생성 30일 경과 시 같은 SQL로 정리한다(Supabase는 익명 사용자 자동 정리를 제공하지 않음). 장식 삭제는 물리 삭제다. 관리자 계정(비익명)은 파기 SQL(`is_anonymous`)에서 제외되므로 서비스 종료 시 별도 삭제한다. Slack 채널에 남은 문의 알림도 같은 날 삭제한다.
+- **[PII] 인벤토리:** 닉네임·장식 메시지·익명 사용자 UUID는 개인정보(또는 이에 준함)로 보호 관리한다(`OQ-008` 해소). 대상 필드: `auth.users`(가명 ID·접속 시각, **Supabase Auth가 접속 IP를 자동 기록할 수 있음 — 보존 기간은 확인 못 함**), `tree_rooms.created_by`, `participants.user_id`, `participants.nickname`, `ornaments.message`, `events.user_id`, `feedback.user_id`·`feedback.message`, Slack 채널의 문의 알림(외부 보관). 유출 영향 산정 기준(PLAN §7 유출 대응).
 
 ### 인덱스 전략 (Scale)
 
@@ -453,6 +501,8 @@ erDiagram
 | ornaments | (`participant_id`, `created_at`) | 장식 생성 빈도 제한 |
 | events | (`user_id`, `created_at`) | 이벤트 빈도 제한 |
 | events | (`name`, `created_at`) | 가설 지표 집계 |
+| feedback | (`created_at` desc) | 관리자 목록 최신순 |
+| feedback | (`user_id`, `created_at`) | 문의 빈도 제한 |
 
 ## 12. API 명세
 
@@ -470,9 +520,13 @@ erDiagram
 | DELETE | `/rest/v1/ornaments?id=eq.{ornamentId}` | 필요 | 본인 장식 삭제(0행이면 `ERR-ORN-002`) | `ornamentId` |
 | POST | `/rest/v1/rpc/set_lights` | 필요 | 조명 상태 설정(마지막 요청 적용) | `slug`, `on`(bool) |
 | POST | `/rest/v1/events` | 불필요(`page_viewed`) / 필요(그 외) | 이벤트 기록(§16 화이트리스트만) | `name`, `room_id?`, `user_id?`, `props` |
+| POST | `/rest/v1/feedback` | 필요 | 문의 접수(`return=minimal`) | `message`, `page_code`, `room_id?` |
+| POST | `/auth/v1/token?grant_type=password` | 불필요 | 관리자 로그인(`signInWithPassword`) | `email`, `password`, `captcha_token` |
+| GET | `/rest/v1/feedback?order=created_at.desc` | 필요(관리자) | 문의 목록 | — |
+| POST | `/auth/v1/logout` | 필요(관리자) | 관리자 로그아웃 | — |
 
 - **실시간 채널(HTTP API 아님):** Supabase Realtime **private** 채널 `room:{slug}`(`config: { private: true }`, 대시보드 "Allow public access" 비활성). 참여자만 구독·전송(§10 `realtime.messages` 정책). Presence(`participant_id`, `nickname`), Broadcast `cursor`(`participant_id`, `x`, `y`, 2Hz·움직일 때만, 클라이언트 송신). 장식·조명 변경은 `ornaments`·`tree_rooms` AFTER 트리거가 `realtime.broadcast_changes`로 변경 행을 송신 — 수신 측은 그대로 반영하고, 재연결 시에만 상태 전체를 재조회한다.
-- **화면↔API:** SCR-001 → `/auth/v1/signup`, `rpc/create_room`, `events`(page_viewed) / SCR-002 → `rpc/get_room_summary`, `/auth/v1/signup`, `rpc/join_room`, `events` / SCR-003 → `tree_rooms`(상태), `ornaments` 3종, `rpc/set_lights`, `events` / SCR-004 → `tree_rooms`(상태), `events` / SCR-005 → `events`(page_viewed).
+- **화면↔API:** SCR-001 → `/auth/v1/signup`, `rpc/create_room`, `events`(page_viewed) / SCR-002 → `rpc/get_room_summary`, `/auth/v1/signup`, `rpc/join_room`, `events` / SCR-003 → `tree_rooms`(상태), `ornaments` 3종, `rpc/set_lights`, `events` / SCR-004 → `tree_rooms`(상태), `events` / SCR-005 → `events`(page_viewed) / SCR-006 → `/auth/v1/token`, `feedback`(GET), `/auth/v1/logout`. SCR-001·SCR-003은 문의 모달에서 `feedback`(POST) 추가.
 <!-- 경로 표기 일관(Supabase 고정 접두사 3종). 모든 화면이 최소 1개 API에 매핑 -->
 
 ## 13. 외부 의존성 & 써드파티
@@ -485,10 +539,11 @@ erDiagram
 | Supabase Realtime | Presence·커서·변경 알림 | 연결 실패·동시 연결 200 초과(신규 연결 거부)·초당 메시지 초과(연결 종료 후 자동 재연결) → SCR-003 Partial(실시간 없이 편집 가능), 30초 간격 상태 재조회 폴백 | 무료 플랜: 동시 연결 200, 월 메시지 200만, 초당 메시지 100, 초당 Presence 20, 초과 과금 없음(월 초과 시 유예 후 이용 제한 가능). 지수 백오프 재연결(최대 30초), 탭 비활성 시 연결 해제(RISK-001) |
 | Cloudflare Workers | 호스팅(정적 자산·SSR·proxy 기기 판별, 커스텀 API 없음) | 배포 실패 → 이전 버전으로 즉시 롤백. 무료 플랜: Worker 실행 요청 하루 100,000건(UTC 0시 초기화, 정적 파일 제외) 초과 시 차단(RISK-010) | — |
 | Sentry                                     | 에러 트래킹·알림                   | Sentry 장애 시 서비스 영향 없음                                                | SDK 비동기 전송                                                 |
+| Slack Incoming Webhook | 문의 접수 알림(F-021) — 내용 전문·화면·시각, 수신 전용 | 전송 실패해도 문의는 DB에 저장됨(웹훅은 비동기) — `/admin`에서 확인 가능 | pg_net 비동기, 재시도 없음 |
 | Web Share API·Clipboard API(브라우저 내장) | SNS 공유·링크 복사                 | 미지원 → 링크 복사/길게 눌러 저장 안내 폴백                                    | —                                                               |
 
 - **외부 AI/유료 API:** 없음. 비용 상한은 플랜 한도로 관리(`OQ-004`·`OQ-006`·`OQ-011`).
-- **국외 이전 고지 대상:** Cloudflare(미국 — Workers 호스팅·Turnstile, 전 세계 엣지에서 접속 IP·브라우저 신호 처리), Sentry(미국), Supabase(미국 법인 — **데이터 저장은 서울 리전**, `OQ-006` 해소). 정확한 처리 위치는 각 사 개인정보 처리 문서로 개인정보처리방침 작성 시(PLAN §7) 확인해 기재한다. 개인정보처리방침(SCR-005)에 기재한다.
+- **국외 이전 고지 대상:** Cloudflare(미국 — Workers 호스팅·Turnstile, 전 세계 엣지에서 접속 IP·브라우저 신호 처리), Sentry(미국), Slack(미국 — 문의 알림), Supabase(미국 법인 — **데이터 저장은 서울 리전**, `OQ-006` 해소). 정확한 처리 위치는 각 사 개인정보 처리 문서로 개인정보처리방침 작성 시(PLAN §7) 확인해 기재한다. 개인정보처리방침(SCR-005)에 기재한다.
 
 ## 14. 기술 스택 & ADR
 
@@ -505,6 +560,7 @@ erDiagram
 | 배포               | Cloudflare Workers(Next.js 어댑터: vinext, 호환성 미달 시 OpenNext) | 비용(2026-11-25 사용자 결정), ADR-006 |
 | 분석               | Supabase `events` 테이블(1st-party)               | ADR-003                                    |
 | 에러 트래킹        | Sentry                                            | PLAN §7 알림 채널 필수                     |
+| 문의 알림          | Supabase Database Webhook(pg_net) → Slack Incoming Webhook | 서버 코드 없이 DB에서 발송, 웹훅 URL은 Vault 보관 |
 | 트리 렌더링·이미지 | SVG + 클라이언트 SVG→PNG 변환                     | ADR-004                                    |
 
 **백엔드 범위 판정:** v1에 포함 — 관리형 서비스(Supabase·Cloudflare Workers)로 한정. 커스텀 서버·서버 라우트·큐 없음(로직은 DB 함수·정책·트리거). 이 판정에 따라 PLAN §산정 용량 게이트는 화면당 1.0일 기준을 적용한다.
@@ -519,6 +575,7 @@ erDiagram
 | ADR-004 | 트리는 SVG로 렌더링, 이미지 저장은 클라이언트에서 SVG→Canvas→PNG 변환                                                                                                                        | 서버 이미지 생성, DOM 캡처 라이브러리                                            | 의존성·서버 비용 0, 렌더 결과 일관                                                                                                       |
 | ADR-005 | 익명 세션 생성에 Cloudflare Turnstile(보이지 않는 CAPTCHA) 적용 | IP 빈도 제한만(익명 로그인 IP당 시간당 30회) | Supabase 문서가 익명 로그인 남용(DB 비대화) 방지로 CAPTCHA를 강력 권장. 이동통신사 IP 공유 환경에서 IP 제한만으로는 정상 사용자가 막힐 수 있음(RISK-008)(2026-11-25 사용자 결정) |
 | ADR-006 | 배포 플랫폼 = Cloudflare Workers. Next.js 어댑터는 Cloudflare 권장 vinext(베타, §0에서 `npx vinext check`로 호환성 확인), 미달 시 OpenNext 어댑터 | Vercel(v0.1~v0.4 결정) | 비용 메리트(2026-11-25 사용자 결정). vinext는 App Router·RSC·Server Actions·스트리밍 SSR·ISR·`proxy.ts` 지원을 명시(Cloudflare Next.js 가이드). 앱 서버 로직이 거의 없어(ADR-002) Workers 요청당 부담이 작음 |
+| ADR-007 | 관리자 = Supabase 대시보드에서 수동 생성한 고정 영구 계정 1개. 문의 조회 RLS는 관리자 UUID 고정 비교 + `is_anonymous = false`, 비익명 신규 가입은 Before User Created 훅으로 거부 | 역할(app_metadata) 기반 다중 관리자, Supabase 대시보드에서만 확인 | 운영자 1명이라 역할 체계가 불필요하고, 익명 사용자와 같은 `authenticated` 역할이므로 UUID·`is_anonymous` 이중 확인이 가장 단순함(Supabase Advisor lint 0012). 2026-11-28 사용자 결정 |
 
 ## 15. 비기능 요구사항
 
@@ -533,6 +590,7 @@ erDiagram
 | 가용성 | 실시간 장애 시                                 | 편집은 계속 가능(Data API), 상태는 재조회로 수렴                                                             |
 | 보안   | 접근 제어                                      | RLS 정책(§11)·CHECK·트리거·RPC로 `BR-001`~`BR-014` 강제, Supabase Advisor 보안 경고 0건, 보안 헤더(CSP·HSTS·X-Content-Type-Options) |
 | 보안   | 비밀값                                         | 클라이언트에는 publishable 키·Turnstile 사이트 키만. secret/service role 키·Turnstile 시크릿은 Supabase 대시보드·로컬 관리 환경에만 |
+| 보안   | 관리자 계정 | 긴 비밀번호(16자 이상), MFA(TOTP) 적용 검토, `/admin` `noindex` |
 | 보안   | 세션 페이지 렌더링                             | SCR-002~SCR-004 동적 렌더링(익명 사용자 간 캐시 혼입 방지)                                                    |
 | 접근성 | 터치타겟                                       | 44×44(하한 24×24), 대비 4.5:1                                                                                |
 | 접근성 | 장식 메시지                                    | 스크린리더로 장식 목록·메시지 읽기 가능(트리 SVG에 대체 목록 제공)                                           |
@@ -551,6 +609,7 @@ erDiagram
 | EVT-PRES-001 | co_presence_started | Presence 인원 2명 이상 최초 감지(세션당 1회, 클라이언트) | `room_id`, `participant_id`, `peer_count` | H-03 |
 | EVT-SHARE-001 | image_saved | 트리 이미지 저장 완료(클라이언트) | `room_id`, `participant_id` | H-04① |
 | EVT-SHARE-002 | link_shared | 링크 복사 또는 Web Share 완료(클라이언트) | `room_id`, `participant_id`, `method`(copy/web_share) | H-04① |
+| EVT-FB-001 | feedback_submitted | `feedback` AFTER INSERT 트리거(DB) | `page_code` | — (운영 지표) |
 
 <!-- 각 H-NN 가설을 측정하는 이벤트가 반드시 존재. 닉네임·메시지·IP는 속성에 넣지 않는다. 가명 user_id는 events.user_id 컬럼에만(props 금지) -->
 
@@ -571,6 +630,8 @@ erDiagram
 | RISK-009 | 스마트폰 차단 — 카카오톡·인스타로 받은 링크를 대부분 스마트폰에서 열 가능성이 높아, 안내 페이지에서 이탈하면 H-01(방당 참여자)·H-03(동시 접속)이 구조적으로 낮아질 수 있음 | 상 | 누르기 전: OG 미리보기·공유 기본 문구에 "PC에서 열어주세요". 누른 뒤: 안내 페이지에 방 주소 크게 표시 → PC 주소창 입력 또는 랜딩 "코드로 입장"(F-022). `page_viewed(MOBILE_BLOCKED)` 수를 판정일에 함께 보고 |
 | RISK-010 | Cloudflare Workers 무료 플랜 한도 — 요청당 CPU 10ms(외부 대기 시간 제외), Worker 실행 요청 하루 100,000건(초과 시 차단). 정적 파일(JS·CSS·SVG·정적 HTML)은 무료·무제한이고 한도에 포함되지 않지만, **모바일 차단 proxy를 거치는 모든 페이지 HTML은 Worker 실행이라 한도에 포함**된다. SSR이 10ms를 넘거나 시즌 피크에 일일 한도 초과 시 요청 실패 | 중 | ① proxy 대상은 페이지 경로만 — `_next/static`·이미지·폰트 등 정적 파일은 matcher에서 제외하고 vinext 기본 `runWorkerFirst`(`_next/static` 제외 전 경로)는 유지하되 트리·장식 SVG는 `public/` 대신 import로 `_next/static`에 배치(2026-11-28, vinext 소스 확인) ② 장식·조명 등 데이터 요청은 브라우저→Supabase 직통이라 Worker 요청이 아님(ADR-002) ③ §0에서 SCR-002~004 SSR CPU 실측 ④ 한도 근접 시 Workers Paid 전환: 계정 기준 월 최소 $5, 월 1,000만 요청·3,000만 CPU ms 포함, 초과 100만 요청당 $0.30·100만 CPU ms당 $0.02 |
 | RISK-011 | 백그라운드 탭 복귀 시 만료된 JWT로 Realtime 채널이 재연결될 수 있음(supabase-js 이슈 #2613, 조사 시점 열림) | 중 | 탭 복귀(`visibilitychange`) 시 세션 확인 후 채널 재구독 + 상태 전체 재조회, QA에 "토큰 만료 후 탭 복귀" 케이스 추가 |
+| RISK-012 | 관리자 계정 탈취 시 전체 문의 열람 | 중 | 긴 비밀번호·MFA 검토, 관리자 외 비익명 계정 생성 차단(BR-020), 로그인 Turnstile |
+| RISK-013 | Slack 웹훅 URL 유출 시 채널 스팸 | 하 | URL은 Supabase Vault에만 보관(앱·저장소에 두지 않음), 유출 시 Slack에서 URL 재발급 |
 
 ### 미해결 질문
 
@@ -588,6 +649,8 @@ erDiagram
 | OQ-010 | ~~supabase-js가 갱신된 JWT를 Realtime에 자동 전달하는지~~ **해소(2026-11-25, 사용자 조사): 자동 전달** — `SupabaseClient.ts`가 Auth `TOKEN_REFRESHED`·`SIGNED_IN`·`INITIAL_SESSION` 이벤트에서 `realtime.setAuth(token)` 호출, 수동 `setAuth()` 불필요(단일 클라이언트 구성 전제). 예외: 백그라운드 탭 복귀 시 만료 JWT로 재연결될 수 있는 공개 이슈(supabase-js #2613, 조사 시점 열림) → RISK-011 | jongyeon | 해소 | — |
 | OQ-011 | ~~Turnstile 무료 사용 조건~~ **해소(2026-11-25, 사용자 조사): 무료** — 계정당 위젯 20개, 인증 요청 무제한, 위젯당 호스트명 10개, 상업 이용 가능, Cloudflare 호스팅 불필요, 분석 7일, 브랜딩 제거 불가. 토큰은 5분 유효·1회용(Cloudflare Turnstile Plans 문서) | jongyeon | 해소 | — |
 | OQ-012 | ~~문의 이메일 주소~~ **해소(2026-11-25): 개발자 전용 이메일 사용**(서비스 전용 주소 없음). 주소 값은 이 문서에 적지 않고 구현 설정값으로 관리 | jongyeon | 해소 | — |
+| OQ-013 | ~~CAPTCHA가 관리자 로그인에도 적용되는가~~ **해소(2026-11-28, 사용자 결정): 관리자 로그인 폼에 Turnstile 적용**(BR-021). 실제 강제 여부는 구현 시 확인 | jongyeon | 해소 | — |
+| OQ-014 | ~~Slack 알림 내용~~ **해소(2026-11-28, 사용자 결정): 문의 내용 전문을 Slack으로 받기만 함**(답장·처리 기능 없음). 답장 이메일 입력란은 제거 | jongyeon | 해소 | — |
 
 ## 18. 추적성 매트릭스
 
@@ -602,8 +665,9 @@ erDiagram
 | PP-002     | F-013 | SCR-001~SCR-005  | `POST /rest/v1/events`| H-01~H-04                                           |
 | PP-002     | F-014 | SCR-005          | `POST /rest/v1/events`| — (자동화 테스트: `/privacy` 서버 렌더링 본문 존재) |
 | PP-002     | F-020 | 공통 가드(전 SCR, SCR-005 제외) | `POST /rest/v1/events` | H-01 보조(`page_viewed(MOBILE_BLOCKED)`) |
-| PP-002     | F-021 | SCR-001, SCR-003 | — (mailto 링크) | — (자동화 테스트: 문의 링크 존재) |
 | PP-002     | F-022 | SCR-001, SCR-004 | `POST /rest/v1/rpc/get_room_summary`, `POST /rest/v1/rpc/create_room` | H-01 |
+| PP-002     | F-021 | SCR-001, SCR-003 | `POST /rest/v1/feedback` | — (운영: EVT-FB-001) |
+| PP-002     | F-023 | SCR-006 | `GET /rest/v1/feedback` | — (자동화 테스트: 익명 세션 문의 조회 빈 결과) |
 | PP-003     | F-006 | SCR-003          | `GET /rest/v1/tree_rooms`| H-03                                                |
 | PP-003     | F-007 | SCR-003          | `GET /rest/v1/tree_rooms`| H-03                                                |
 | PP-003     | F-010 | SCR-003          | `POST /rest/v1/rpc/set_lights`| H-03                                                |
@@ -627,10 +691,12 @@ erDiagram
 | 조명        | 방 전체에 공유되는 트리 점등 상태(ON/OFF)                 | 점등식(제외 기능)                           |
 | 익명 세션   | Supabase 익명 인증으로 발급돼 브라우저에 보관되는 세션(JWT). 한 세션 = 한 익명 사용자(`auth.uid()`), 여러 방 참여 가능 | 로그인, 회원, 계정(사용자 대면 계정 기능 연상) |
 | 익명 사용자 | 익명 세션의 주체. 방에 입장해야 참여자가 됨                | 참여자(혼동 금지)                           |
+| 문의        | 문의 모달로 접수된 의견·버그 제보 1건. 관리자만 열람 | 피드백 게시판, 리뷰 |
+| 관리자      | `/admin`에 로그인하는 고정 영구 계정 1개(운영자) | 방장, 회원 |
 
 ## 20. 출시 기준 (Definition of Done)
 
-- [ ] P0 기능 F-001~F-014·F-020~F-022 전부 PRD 수용기준(AC 4종 + 권한 AC-5) 통과
+- [ ] P0 기능 F-001~F-014·F-020~F-023 전부 PRD 수용기준(AC 4종 + 권한 AC-5) 통과
 - [ ] `BR-001`(정원)·`BR-003`(중복)의 동시 요청 경쟁 테스트 통과
 - [ ] RLS 자동화 테스트 통과(`supabase test db`, 익명 사용자 2명 교차): 타인 장식 수정·삭제 0행(`BR-006`), 비참여 방 상태 빈 결과(`BR-013`), 세션 없이 테이블 조회 거부(`BR-011`), 비참여자 private 채널 구독 거부, `tree_rooms`·`participants` 직접 쓰기 거부
 - [ ] 2개 기기 이상 동시 접속에서 장식·조명·커서 동기화 실측(§15 수치)
@@ -642,7 +708,8 @@ erDiagram
 - [ ] Cloudflare Workers에서 SCR-002~SCR-004 SSR이 무료 플랜 CPU 한도 내에서 동작하거나 Paid 전환 결정 완료(RISK-010)
 - [ ] 개인정보처리방침(SCR-005) 게시 — 스마트폰에서도 열람 가능 확인
 - [ ] 닉네임에 이모지·허용 외 문자 입력 시 화면과 DB CHECK 모두 거부(`BR-015`), 메시지는 이모지 저장 가능
-- [ ] 문의 이메일 링크(F-021)가 랜딩·트리 화면·안내 페이지에 노출
+- [ ] 문의 모달(F-021)로 접수 시 `feedback` 저장 + Slack 알림 수신, 익명 세션으로 `feedback` 조회 시 빈 결과(`BR-019`)
+- [ ] `/admin`(F-023): 관리자 로그인 후 목록 표시, 이메일 신규 가입 시도 거부(`BR-020`), `noindex` 확인
 - [ ] 방 코드(F-022): 소문자·하이픈 없이 입력해도 입장, 형식 오류·없는 코드는 `ERR-ROOM-002`, 모바일 안내 페이지에 방 주소 표시
 - [ ] 카카오톡에 링크 공유 시 미리보기에 "PC에서 열어주세요" 문구 노출(실제 카카오톡 미리보기로 확인)
 - [ ] 모든 OQ 해소 또는 Phase 2 이관
@@ -686,8 +753,9 @@ graph LR
 | F-013 | events 테이블        | 전부         | S1~S2      | —         |
 | F-014 | OQ-005, OQ-008       | 전부         | S2         | —         |
 | F-020 | 기기 판별(proxy)      | 전부         | S1         | —         |
-| F-021 | OQ-012               | 전부         | S2         | —         |
+| F-021 | events·Turnstile, Slack 웹훅 | 전부 | S2 | — |
 | F-022 | F-001                | F-002        | S1         | —         |
+| F-023 | F-021, 관리자 계정·Before User Created 훅 | F-005~F-011 | S2 | — |
 
 ## 21. 팀 협업 & 승인(RACI)
 
@@ -713,3 +781,4 @@ graph LR
 | 2026-11-25 | 0.9.0 | H-01 목표 3명 → 2명(정원 5명 축소 반영), 목표와 킬 기준(2명 미만 Pivot) 일치 | 사용자 결정 | jongyeon |
 | 2026-11-25 | 1.0.0 | 승인(status: Approved) — make-prd 변환 게이트 통과 | 사용자 검토 완료 | jongyeon |
 | 2026-11-26 | 1.0.1 | 정합성 패치: §11 트리거 수치를 BR-008·BR-010 확정값(50개·분당 20개·이벤트 분당 50개)으로, §12 `join_room`에 `age_confirmed`(BR-016), §16 `join_rejected.reason`에 charset·age 추가 | make-prd 정독 중 발견된 MVP 내부 불일치(결정값 변경 없음) | jongyeon |
+| 2026-11-28 | 1.1.0 | [부분 수정·T4] 추가 F-023, SCR-006, BR-017~BR-021, ERR-FB-001·ERR-ADMIN-001·ERR-ADMIN-002·ERR-AUTH-004, EVT-FB-001, ADR-007, RISK-012~013, OQ-013~014 / 변경 F-021(mailto → 인앱 폼·DB·Slack), BR-010(문의 빈도 추가), H-01 판정일 12/24→12/29 / 폐기 없음 | 문의를 관리자 페이지와 Slack으로 받기 위해. 같은 날 검토 반영: 답장 이메일 입력란 제거, OQ-013(관리자 로그인 Turnstile)·OQ-014(Slack 내용 전문 수신 전용) 해소. 출시일 12/15로 연기(사용자 결정) | jongyeon |
