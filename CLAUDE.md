@@ -1,4 +1,4 @@
-# 우리들의 작은 트리
+# 트꾸하자
 
 링크 하나로 친구 최대 5명이 로그인 없이 같은 크리스마스 트리를 실시간으로 꾸미는 웹 서비스.
 Next.js + Supabase(익명 인증·RLS·Realtime) + Cloudflare Workers. 계획: `docs/PLAN.md`, 제품 정의: `docs/MVP-기획서.md`.
