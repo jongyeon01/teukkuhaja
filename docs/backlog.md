@@ -1,4 +1,4 @@
-# backlog.md — 우리들의 작은 트리
+# backlog.md — 트꾸하자
 
 > PLAN.md 밖의 모든 아이디어는 여기로. 가져올 때는 PLAN.md 확장 프로토콜 관문(재정합성 검사 + grilling 재통과)을 거친다.
 
