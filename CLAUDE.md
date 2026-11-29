@@ -11,4 +11,4 @@ Next.js + Supabase(익명 인증·RLS·Realtime) + Cloudflare Workers. 계획: `
 - 빌드: `npm run build:vinext`
 - 배포: `npm run deploy:vinext`
 - 린트: `npm run lint`
-- 테스트: 미정 (PRD `18_테스트전략_QA` — Vitest·pgTAP·Playwright, 도입 시 기입)
+- 테스트: 미정 (PRD `19_테스트전략_QA` — Vitest·pgTAP·Playwright, 도입 시 기입)

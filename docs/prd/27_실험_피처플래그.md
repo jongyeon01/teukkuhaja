@@ -5,7 +5,6 @@ version: 1.0.0
 status: Draft
 owner: jongyeon
 last_updated: 2026-11-26
-tier: Scale
 ---
 <!-- 출처: MVP-001 v1.0.1(Approved). 승계 시점부터 이 문서가 SSOT(spec-common §0 세대 간 규칙) -->
 
