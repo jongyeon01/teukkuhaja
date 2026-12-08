@@ -3,9 +3,9 @@ doc_id: PRD-API명세
 spec_version: "2.4"
 title: "API 명세"
 version: 1.0.0
-status: Draft
+status: Approved
 owner: "Soma"
-last_updated: "2026-12-01"
+last_updated: "2026-12-08"
 ---
 
 # API 명세
