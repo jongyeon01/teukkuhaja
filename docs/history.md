@@ -459,3 +459,15 @@
 - `docs/schedule.md`를 만들었다. 디자인은 12-09~12-11, 구현은 12-12~12-17, 출시 전 확인은 12-18~12-20, 출시는 12-21이다.
 - 외부 제약: 독립 서비스 Claude Design(claude.ai/design)이 2026-12-14까지 종료된다(DesignSync 도구 안내문). 그래서 디자인 단계를 그 전으로 잡았다.
 - 디자인 결과로 OQ-020(토큰·장식 카탈로그)을 해소할 예정이다.
+
+## 2026-12-08 — 디자인 단계를 `/design` → `DESIGN.md` 흐름으로 변경
+
+- **확인한 사실(공식 문서):**
+  - Claude Design 내보내기 형식은 8가지다: ZIP, PDF, PPTX, Google Slides, HTML, 외부 도구, Claude Code 핸드오프 2종. DESIGN.md 내보내기는 없다(support.claude.com 14604416).
+  - 디자인 시스템은 가져오기와 동기화만 된다.
+  - DESIGN.md는 Google 형식이다(npm `@google/design.md` 0.4.0 확인).
+  - Claude Code `/design`은 Design 아티팩트로 시안을 만든다(v2.1.265 이상, 설치된 버전 2.1.339). 12-14 종료 대상은 독립 사이트 claude.ai/design이라 이 흐름과 무관하다.
+- **결정(사용자):** `/design`으로 시안을 만들고 비교·수정한 뒤, 확정된 내용을 `DESIGN.md`에 정리한다.
+  - 값마다 원본을 하나로 정했다. 원칙·토큰·시각 규칙·장식 카탈로그는 `DESIGN.md`, 컴포넌트 동작 규칙은 PRD-디자인시스템이 원본이다. PRD의 미정 칸은 `DESIGN.md` 참조로 바꾸고 OQ-020을 해소할 예정이다.
+- `docs/schedule.md`를 수정했다. 디자인 요청서 단계를 없앴고, 1단계는 `/design` 시안(12-09~12-11), 2단계는 `DESIGN.md` 작성(12-11)이다. 이후 단계 번호를 한 칸씩 당겼고, 12-14 종료 경고는 "영향 없음"으로 고쳤다.
+- **미확인:** `@google/design.md`가 Tailwind 4 형식으로 내보내는지, 이 계정에서 아티팩트·Design 템플릿을 쓸 수 있는지. 각각 DESIGN.md 작성 전과 `/design` 첫 실행 때 확인한다.
