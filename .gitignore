@@ -45,3 +45,8 @@ next-env.d.ts
 
 # 로컬 도구 상태 파일
 .claude/.headroom_wrap_marker.json
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/

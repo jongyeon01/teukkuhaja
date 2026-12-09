@@ -11,4 +11,6 @@ Next.js + Supabase(익명 인증·RLS·Realtime) + Cloudflare Workers. 기획 �
 - 빌드: `npm run build:vinext`
 - 배포: `npm run deploy:vinext`
 - 린트: `npm run lint`
-- 테스트: 미정 (기획 재수립 후 기입)
+- 단위 테스트: `npm test` (Vitest, `src/**/*.test.ts`)
+- DB 테스트: `npm run test:db` (pgTAP, `supabase/tests/`; Docker 실행 + `npx supabase start` 필요)
+- E2E: `npm run test:e2e` (Playwright, `e2e/`; 개발 서버 자동 실행, 첫 실행 전 `npx playwright install chromium`)
