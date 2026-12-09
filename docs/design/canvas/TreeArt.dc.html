@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>트리 스티커</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 100%">
+  <svg viewBox="0 0 320 400" width="100%" role="img" aria-label="{{label}}" style="display: block; overflow: visible; filter: drop-shadow(5px 0 0 #FFFFFF) drop-shadow(-5px 0 0 #FFFFFF) drop-shadow(0 5px 0 #FFFFFF) drop-shadow(0 -5px 0 #FFFFFF) drop-shadow(0 6px 6px rgba(31, 42, 68, 0.22))">
+    <defs>
+      <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3.5" result="b"></feGaussianBlur><feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
+    </defs>
+    <rect x="141" y="316" width="38" height="50" rx="5" fill="#8A5A36"></rect>
+    <path d="M160 34 C151 52 130 90 106 120 C118 117 128 118 135 121 C114 158 90 190 63 221 C82 217 98 218 109 223 C86 260 60 290 35 318 C92 331 228 331 285 318 C260 290 234 260 211 223 C222 218 238 217 257 221 C230 190 206 158 185 121 C192 118 202 117 214 120 C190 90 169 52 160 34 Z" fill="#1E7A4C"></path>
+    <path d="M160 34 C151 52 130 90 106 120 C118 117 128 118 135 121 C114 158 90 190 63 221 C82 217 98 218 109 223 C86 260 60 290 35 318 C70 326 112 330 160 330 C150 300 146 230 160 34 Z" fill="#23885A"></path>
+    <path d="M120 128 Q160 150 200 128 M94 230 Q160 262 226 230 M62 312" stroke="#F2B826" stroke-width="2.4" stroke-dasharray="1 7" stroke-linecap="round" fill="none"></path>
+    <g filter="{{glowFilter}}">
+      <circle cx="128" cy="137" r="5.5" fill="{{bulbA}}"></circle>
+      <circle cx="160" cy="146" r="5.5" fill="{{bulbB}}"></circle>
+      <circle cx="192" cy="137" r="5.5" fill="{{bulbC}}"></circle>
+      <circle cx="102" cy="240" r="5.5" fill="{{bulbB}}"></circle>
+      <circle cx="136" cy="252" r="5.5" fill="{{bulbC}}"></circle>
+      <circle cx="184" cy="252" r="5.5" fill="{{bulbA}}"></circle>
+      <circle cx="218" cy="240" r="5.5" fill="{{bulbB}}"></circle>
+      <circle cx="76" cy="302" r="5.5" fill="{{bulbA}}"></circle>
+      <circle cx="244" cy="302" r="5.5" fill="{{bulbC}}"></circle>
+      <path d="M160 6 L168.5 25 L189 27 L173.5 40.5 L178 61 L160 50.5 L142 61 L146.5 40.5 L131 27 L151.5 25 Z" fill="{{starFill}}" stroke="#1F2A44" stroke-width="1.6" stroke-linejoin="round"></path>
+    </g>
+  </svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lit":{"editor":"boolean","default":true},"$preview":{"width":320,"height":400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const lit = this.props.lit ?? true;
+    const off = '#B7C0CC';
+    return {
+      label: lit ? '조명이 켜진 크리스마스 트리' : '조명이 꺼진 크리스마스 트리',
+      glowFilter: lit ? 'url(#glow)' : 'none',
+      bulbA: lit ? '#FFD84D' : off,
+      bulbB: lit ? '#FF7B5C' : off,
+      bulbC: lit ? '#7CC8FF' : off,
+      starFill: lit ? '#FFD84D' : '#E6DCAE'
+    };
+  }
+}
+</script>
+</body>
+</html>

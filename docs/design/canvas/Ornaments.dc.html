@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>장식 카탈로그</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&amp;family=IBM+Plex+Sans+KR:wght@400;500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 600px; height: 240px; box-sizing: border-box; padding: 22px 28px; background-color: #FBFCF8; background-image: linear-gradient(#DCE6EF 1px, transparent 1px), linear-gradient(90deg, #DCE6EF 1px, transparent 1px); background-size: 24px 24px; color: #1F2A44; font-family: 'IBM Plex Sans KR', sans-serif; display: flex; flex-direction: column; gap: 16px">
+  <h2 style="margin: 0; font-family: Gaegu, cursive; font-weight: 700; font-size: 28px">장식 카탈로그 제안 6종</h2>
+  <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 14px 10px; background: #FFFFFF; border-radius: 6px; box-shadow: 0 0 0 1px #E3E9F0, 0 8px 20px rgba(31, 42, 68, 0.1)">
+    <sc-for list="{{items}}" as="it" hint-placeholder-count="6">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+        <dc-import name="Ornament" kind="{{it.kind}}" color="{{it.color}}" size="48" hint-size="48px,48px"></dc-import>
+        <span style="font-size: 14px; font-weight: 500">{{it.name}}</span>
+        <code style="font-size: 12px; color: #556177">{{it.kind}}</code>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":600,"height":240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      items: [
+        { kind: 'ball', name: '방울', color: '#E5482F' },
+        { kind: 'star', name: '별', color: '#F2B826' },
+        { kind: 'bell', name: '종', color: '#F2B826' },
+        { kind: 'cane', name: '사탕', color: '#E5482F' },
+        { kind: 'gift', name: '선물', color: '#6FB7E8' },
+        { kind: 'sock', name: '양말', color: '#F29BB8' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
