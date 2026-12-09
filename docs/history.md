@@ -510,3 +510,24 @@
   - 공통규약: 문서 목록과 적용 조건을 갱신했다.
   - §8B 검사 오류 0건.
 - **일정:** 1단계(시안)와 2단계(DESIGN.md)를 12-09에 끝냈다. 계획(12-11)보다 2일 빠르다. CLAUDE.md에 `DESIGN.md`를 참조하도록 한 줄을 넣었다.
+
+## 2026-12-09 — 테스트 도구 확정 (pgTAP · Vitest · Playwright)
+
+- **결정(사용자):** PRD-테스트전략_QA의 권장안대로 DB 테스트는 pgTAP, E2E는 Playwright로 정했다. 비어 있던 단위 테스트는 Vitest로 정했다.
+  - Vitest: 이미 쓰는 Vite 8 위에서 동작하고(peer `vite ^6.4 || ^7 || ^8`), `@/` 경로를 그대로 쓸 수 있다.
+  - Playwright: 브라우저 컨텍스트 여러 개로 다중 사용자를 재현하고, 요청 가로채기와 `page.clock`을 지원한다.
+  - 판정 집계 쿼리는 SQL이라 단위 테스트에서 DB 테스트로 옮겼다(PRD-테스트전략_QA 1.0.1).
+- **설치:** `vitest@5.1.2`, `@playwright/test@1.65.2`, `supabase@3.5.0`(CLI). Vitest의 peer 요구(`@types/node ^22 || >=24`)와 충돌해 `@types/node`를 20에서 26으로 올렸다. 로컬 Node는 26.7.0이다.
+- **설정:**
+  - `npx supabase init`으로 `supabase/`를 만들었다.
+  - `vitest.config.ts`는 vinext·cloudflare 플러그인 없이 따로 둔다.
+  - `playwright.config.ts`는 `npm run dev:vinext`(3001)를 자동으로 띄운다. 지금은 데스크톱 Chromium만 쓴다.
+  - 스크립트 `test`·`test:db`·`test:e2e`를 추가하고, CLAUDE.md의 테스트 명령을 채웠다.
+- **검증(직접 실행):**
+  - 임시 테스트로 Vitest와 `@/` 경로 해석이 통과하는 것을 확인한 뒤 지웠다.
+  - `playwright test --list`로 설정을 읽는 것을 확인했다. 아직 테스트는 0개다.
+  - `npm run build:vinext` 빌드가 성공했다.
+  - `tsc --noEmit` 오류는 생성 폴더 `.next/types`에서만 나왔다. 오래된 산출물이고 이번 변경과는 관계없다.
+  - `npm run lint` 오류 6건은 모두 생성 폴더 `.cloudflare/`에서 나왔다. 기존 문제이고 이번에는 고치지 않았다.
+  - Docker를 켠 뒤 `npx supabase start`(Postgres 17.12)로 로컬 스택을 띄웠다. 임시 pgTAP 테스트 2건(`has_schema('public')`, `has_role('anon')`)이 `npm run test:db`에서 PASS하는 것을 확인한 뒤 지웠다.
+- **확인하지 못함:** Playwright 브라우저는 아직 설치하지 않았다.
