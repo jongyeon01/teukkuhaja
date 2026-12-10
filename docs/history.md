@@ -669,3 +669,68 @@
   - `supabase db reset` 후 `npm run test:db`: 29/29 PASS.
   - 마이그레이션을 빼고 다시 돌리면 27/29가 실패하는 것도 확인했다. 테스트가 스키마를 실제로 검사한다는 뜻이다.
   - 첫 실행에서 1건이 실패했다. FK 테스트가 UNIQUE에 먼저 걸리게 짜여 있던 테스트 쪽 오류였다. 테스트를 고치고, UNIQUE(room_id, user_id) 테스트를 따로 추가했다.
+
+## 2026-12-10 — 구현 1-2: RLS 읽기 정책과 Realtime 채널 권한
+
+- **무엇을:** `supabase/migrations/20261210095519_rls_read.sql`에 읽기 정책과 Realtime 채널 권한을 넣고, 테스트 `supabase/tests/002_rls.test.sql`(pgTAP 24개)을 추가했다.
+- **설계:**
+  - **컬럼 권한:** Supabase는 기본으로 public 테이블 전체 SELECT를 anon·authenticated에 준다. 이를 모두 회수하고 PRD 09 「테이블 읽기」에 나온 컬럼만 다시 부여했다.
+    - `rooms`: id, code, lights_on, created_at
+    - `participants`: id, room_id, nickname, created_at
+    - `ornaments`, `hidden_ornaments`: 전체
+    - `app_settings.launched_at`: anon에도 부여
+    - 그래서 `nickname_key`, `age_confirmed_at`, `first_ornament_at`, `co_presence_at`은 클라이언트가 읽을 수 없다.
+  - **멤버십 판정 함수:** `private` 스키마에 security definer 함수로 두었다(`is_room_member`, `is_my_participant`). API에 노출되지 않는 스키마라 RPC로 호출할 수 없다. 정책은 `(select …)`로 감싸 행마다 다시 실행되지 않게 했다.
+  - **Realtime:** `realtime.messages`의 select·insert를 그 방 참여자에게만 허용했다(broadcast·presence). 채널 이름은 `room:{uuid}` 형식만 받는다. 형식이 틀리면 null로 처리해 오류 없이 거부한다.
+  - 근거 문서: Supabase Realtime Authorization 가이드(context7 `/supabase/supabase`), 로컬 `realtime.topic()` 정의(`current_setting('realtime.topic')`).
+- **검증(직접 실행):**
+  - 정책을 넣기 전에 먼저 돌려 24개 중 20개가 실패하는 것을 확인했다. 나머지 4개는 기본 거부 항목이라 원래 통과한다.
+  - 정책을 넣은 뒤 `supabase db reset` → `npm run test:db`: 2개 파일, 53/53 PASS.
+- **확인하지 못함:** 실제 Realtime 서버에서 채널 구독·거부가 되는지는 SQL 수준에서만 검증했다. 클라이언트 E2E(TC-TREE-001-03)는 화면 구현 후에 한다.
+
+## 2026-12-10 — 구현 1-3: RPC 15개와 Realtime 브로드캐스트
+
+- **무엇을:**
+  - `supabase/migrations/20261210095945_rpc.sql`에 PRD 09의 RPC 15개를 만들었다: 입장 6, 트리 5, 판정·설문 3, 일괄 삭제 1.
+  - 장식·조명·참여자 변경을 방 채널로 보내는 브로드캐스트 트리거를 넣었다.
+  - 테스트 `003_rpc_entry`(39), `004_rpc_tree`(24), `005_rpc_measure`(13)를 추가했다.
+- **설계:**
+  - **오류:** `private.fail()`로 ERRCODE P0001과 MESSAGE `ERR-XXX-NNN`을 낸다(PRD 08).
+  - **글자 수:** `private.grapheme_length()`는 UAX #29를 근사한다. 결합 문자, 이모지 수식, ZWJ, 국기를 처리한다. 테스트 입력 10개가 Node `Intl.Segmenter`와 같은 값을 냈다. 일부 문자 체계에서는 서버가 더 엄격하게 셀 수 있고, 이 한계는 주석에 적었다.
+  - **금칙어:** `build.py`의 `banned()`와 같은 규칙(정규화 → ban 부분 문자열 → allow 구간이면 제외)을 PL/pgSQL로 옮겼다.
+  - **로케일 고정:** 기본 콜레이션에서는 로케일에 따라 정규식 `[[:alnum:]]`가 한글을 지우고 `lower()`가 `É`를 바꾸지 못한다. 그래서 `pg_c_utf8`을 명시했다. 1-1의 `nickname_key`도 같은 이유로 고쳤다. 로컬에서 `C`와 `pg_c_utf8` 결과가 다른 것을 직접 확인했다.
+  - **동시성:** 정원(BR-001)은 방 행 `FOR UPDATE`, 보유 20개(BR-015)는 참여자 행 `FOR UPDATE`로 경합을 막는다.
+  - **빈도 제한:** 고정 창 카운터다. 한도를 넘으면 예외로 롤백되므로 카운터는 한도에 머문다.
+  - **시각 상수:** 시즌 종료·설문 종료를 함수로 두었다. 테스트가 트랜잭션 안에서 바꿔 끼우고 롤백한다.
+  - **브로드캐스트:** `realtime.send(…, private => true)`를 쓴다. `purge_season`은 `app.purging` 설정으로 대량 브로드캐스트를 건너뛴다. CASCADE 삭제도 행 트리거를 실행하므로, 런북의 개별 삭제는 다른 참여자 화면에 `ornament_delete`로 전달된다(SQL 수준 확인, 실제 화면 반영은 E2E에서 확인).
+  - **실행 권한:** 공개 함수를 전부 회수한 뒤 PRD 09대로 다시 부여했다. `get_room_gate`는 anon까지, `purge_season`은 service_role만, 나머지는 authenticated다.
+  - PRD 10을 1.0.1로 올렸다. `regenerate_reentry_token`의 빈도 제한을 join 묶음(1시간 20회 합산)에 넣었다. PRD 09에 ERR-RATE-001만 있고 수치가 없었기 때문이다.
+- **검증(직접 실행):**
+  - 테스트를 먼저 작성하고 실패를 확인했다. 새 테스트 3개 파일이 실패했다.
+  - 구현 후 `supabase db reset` → `npm run test:db`: 5개 파일 129/129 PASS.
+  - `supabase db lint --level warning`: 0건. 처음에는 `fail()` 휘발성 경고가 나와서 STABLE로 고쳤다.
+- **구현 중 고친 오류:**
+  - `create_room`의 변수 `code`가 컬럼명과 겹쳤다.
+  - 테스트 쪽 오류 3건: 따옴표, smallint 형변환, 참여하지 않은 사용자로 설문 검사.
+  - RLS 테스트의 Realtime 개수 검사를 cursor 이벤트로 좁혔다. 트리거가 시드에서도 메시지를 보내기 때문이다.
+- **확인하지 못함:**
+  - 운영 DB의 로케일과 운영 반영(아직 로컬만).
+  - PostgREST가 JSON 숫자를 smallint 인자로 받는지(E2E에서 확인).
+  - Realtime 서버를 거친 실제 전달.
+
+## 2026-12-10 — 보이지 않는 문자로 닉네임·금칙어를 우회하는 결함 수정
+
+- **발견:** 사용자 질문("trim으로 빈칸 입력을 막았나?")에 답하려고 로컬에서 실측하다 찾았다.
+  - 제로폭 공백(U+200B)과 한글 채움 문자(U+3164)는 서버 trim과 JS `trim()` 모두 1자로 센다. 그래서 투명 닉네임이 통과했다.
+  - '시' + U+3164 + '발'은 금칙어 검사도 통과했다(`is_banned` = false). U+3164는 `[[:alnum:]]`에 글자로 잡히기 때문이다.
+- **수정:**
+  - `private.strip_invisible()`를 추가했다. 지우는 문자는 제로폭, 한글 채움, 방향 제어, 소프트 하이픈이다.
+  - `trim_text`와 `normalize_for_ban`이 이 함수를 먼저 거친다. 앞뒤 공백을 지운 뒤 ZWJ나 변형 선택자만 남으면 빈 값으로 본다.
+  - ZWJ는 이모지 연결에 필요해서 지우지 않았다. 가족 이모지가 1자로 유지되는 것을 테스트로 확인했다.
+- **PRD 10 1.0.1:** 「보이지 않는 문자」 절을 추가하고 금칙어 판정 1항을 갱신했다. 클라이언트도 같은 목록을 써야 한다.
+- **검증(직접 실행):**
+  - 테스트 9개를 먼저 추가하고 실패를 확인했다.
+    - 입장: 투명 닉네임 3종, 한글 채움을 끼운 금칙어, 보이지 않는 문자를 끼운 중복 닉네임, 글자 수, ZWJ 이모지
+    - 트리: 투명 메시지, 한글 채움을 끼운 금칙어 메시지
+  - 수정 후 138/138 PASS, `db lint` 0건.
+  - 테스트 파일에 보이지 않는 문자가 실제 문자로 들어가 있던 것을 `\uXXXX` 이스케이프로 바꿨다. 검토할 때 보이게 하려는 것이다. SQL 파일 전체를 검사해 남은 것이 0건인 것을 확인했다.
