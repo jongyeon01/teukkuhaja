@@ -1,7 +1,7 @@
 # 트꾸하자
 
 링크 하나로 친구 최대 5명이 로그인 없이 같은 크리스마스 트리를 실시간으로 꾸미는 웹 서비스.
-Next.js + Supabase(익명 인증·RLS·Realtime) + Cloudflare Workers. 기획 완료: `docs/PLAN.md`(Approved v1.5.0), `docs/prd/`(Approved 2026-12-08, 이후 부분 수정은 docs/history.md). 구현 시 `docs/prd/01_공통규약.md`부터 읽고, 화면의 시각 값은 `DESIGN.md`를 따른다. 출시 목표 2026-12-21, 일정은 `docs/schedule.md`.
+Next.js + Supabase(익명 인증·RLS·Realtime) + Cloudflare Workers. 기획 완료: `docs/PLAN.md`(Approved v1.5.1), `docs/prd/`(Approved 2026-12-08, 이후 부분 수정은 docs/history.md). 구현 시 `docs/prd/01_공통규약.md`부터 읽고, 화면의 시각 값은 `DESIGN.md`를 따른다. 출시 목표 2026-12-21, 일정은 `docs/schedule.md`.
 
 ## 개발 명령어
 
