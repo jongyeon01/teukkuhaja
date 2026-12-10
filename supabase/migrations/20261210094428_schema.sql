@@ -18,8 +18,9 @@ create table public.participants (
   room_id uuid not null references public.rooms (id) on delete cascade,
   -- [PII] 길이(보이는 글자 1~10자)는 DB가 셀 수 없어 RPC에서 검사한다(BR-005)
   nickname text not null,
-  -- 정규화 키를 생성 열로 두어 RPC마다 같은 규칙을 다시 구현하지 않게 한다
-  nickname_key text not null generated always as (lower(regexp_replace(nickname, '\s', '', 'g'))) stored,
+  -- 정규화 키를 생성 열로 두어 RPC마다 같은 규칙을 다시 구현하지 않게 한다.
+  -- pg_c_utf8: DB 로케일이 C여도 비ASCII 대소문자를 같은 규칙으로 바꾸기 위해 명시
+  nickname_key text not null generated always as (lower(regexp_replace(nickname collate pg_c_utf8, '\s', '', 'g'))) stored,
   -- BR-004: 생년월일 대신 자기 신고 확인 시각만 남긴다
   age_confirmed_at timestamptz not null,
   -- 판정 기록: 최초 장식 등록 시각. 장식 삭제와 무관하게 불변
