@@ -6,7 +6,7 @@ create function pg_temp.as_user(p_id text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated')::text, true);
 $$;
 
-insert into public.banned_terms (term, kind) values ('시발', 'ban'), ('시발점', 'allow');
+insert into public.banned_terms (term, kind) values ('시발', 'ban'), ('시발점', 'allow') on conflict do nothing;
 insert into auth.users (id, is_anonymous)
 select ('a0000000-0000-0000-0000-00000000000' || n)::uuid, true from generate_series(1, 3) n;
 create temp table r (k text primary key, v jsonb);
