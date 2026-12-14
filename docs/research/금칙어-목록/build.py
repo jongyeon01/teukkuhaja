@@ -6,6 +6,7 @@ D, OUT = sys.argv[1], sys.argv[2]
 
 def norm(s):
     # PRD BR-007 판정 1항: 공백·구두점·기호 제거, 소문자. 문자(L)·숫자(N)만 남긴다.
+    # 서버(private.normalize_for_ban)는 ASCII 밖 숫자를 지워 이 함수와 다르다. 차이로 무력화되는 항목은 REMOVE에 넣는다.
     s = unicodedata.normalize('NFC', s).lower()
     return ''.join(ch for ch in s if unicodedata.category(ch)[0] in 'LN')
 
@@ -17,6 +18,8 @@ REMOVE = {
   '1글자(일상 글자와 겹침)': '6 ⑥ ㅉ ㅏ ㅗ 品 昌 晶 덬 반 숨 앰 젖 쳐 좇',
   '숫자만': '108',
   '일상 한국어와 겹침': '아갈 카드 디저 자지 보지 호로 빠라 폰으로 양아 색할 짜지 벌려 보라니 스벨 쉐이 저까 빨아 꺼지 이년 미친 미쳤 미쳤나',
+  # 서버 정규화(pg_c_utf8)는 ASCII 밖 숫자를 지워 'ｏｏ'가 되므로 입력과 일치할 수 없다. ASCII 'o6o'가 따로 있다
+  '서버 정규화와 불일치(전각 숫자)': 'ｏ６ｏ',
   '일상 영어와 겹침': 'sm ex ass ero oral root noc lux zot alba tema info nomo clud pj teme pons jot master gore theme swap tachy pondo hidden jazi yasa ponz noode jazy jawe jasal bogy anal',
 }
 removed = {t: r for r, ts in REMOVE.items() for t in ts.split()}
