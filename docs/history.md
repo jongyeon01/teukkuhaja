@@ -799,3 +799,30 @@
   - **운영 확인 필요:** 같은 응답에서 운영 프로젝트의 `external.anonymous_users`가 `false`다(2026-12-15 실측). 운영 배포 전에 대시보드에서 익명 로그인을 켜고 Turnstile captcha(비밀 키)를 설정해야 한다. captcha 설정 여부는 이 응답에 나오지 않아 확인하지 못했다.
 - 빌드된 worker 번들에 `fonts.googleapis.com` 문자열이 있다. vinext의 `next/font/google` shim 코드가 함께 묶인 것이고, 앱이 쓰지 않으므로 요청은 생기지 않는다(브라우저 실측 0건).
 - Tailwind v4는 쓰인 테마 변수만 CSS에 낸다. `--font-hand` 등은 클래스를 처음 쓰는 화면(2-2)부터 생긴다.
+
+## 2026-12-15 — 구현 2-2 SCR-001 랜딩 · SCR-005 안내
+
+- **만든 것:**
+  - 공용 컴포넌트: `TreeArt`(조명 켜짐/꺼짐), `Ornament`(6종, 색은 DESIGN.md 카탈로그대로 kind별 고정, `ORNAMENT_KINDS`는 서버 `place_ornament` 목록과 같음), `PrimaryLink`, `SiteHeader`. SVG는 `docs/design/canvas/*.dc.html` 시안 값을 그대로 옮겼다.
+  - `src/lib/season.ts`: BR-010 경계(예고 2027-01-24, 종료 2027-02-01 00:00 KST, 서버 `private.season_end_at()`과 같은 값). `useSeasonPhase`는 `useSyncExternalStore`로 서버 렌더는 "open", 하이드레이션 후 기기 시계 값(PRD SCR-001 §8).
+  - `/`(SCR-001): Main 시안 구성. 시즌에 따라 바뀌는 배너·버튼만 클라이언트 컴포넌트(`src/app/_landing/SeasonAware.tsx`).
+  - `/t/[code]`(SCR-005): `get_room_gate` 1회 → 마감(5/5 배지)·없음·오류(재시도)·서버 판정 시즌 종료. `open`·참여자는 2-3·2-4에서 입장·꾸미기 화면으로 바꿀 자리표시.
+  - `--text-display`를 `clamp(34px, 5.4vw, 68px)`로 바꿨다(DESIGN.md Typography. frontmatter 4.25rem은 최댓값).
+  - create-next-app 기본 `public/*.svg` 5개 삭제(참조 없음 확인).
+  - 로컬 `rate_limit.anonymous_users` 30 → 1000. E2E가 실행마다 익명 사용자를 만들어 IP당 시간당 기본값에 걸리기 때문이다. 운영은 대시보드 값이라 영향 없다.
+- **E2E(`e2e/`, Playwright 시계 고정):** TC-LAND-001-01·02, 002-01, TC-GATE-001-01·02, 002-01, 003-01·02. `e2e/helpers/supabase.ts`가 로컬 Supabase에 익명 사용자로 방을 만들고(테스트 captcha 토큰), 끝나면 secret 키로 사용자·방을 지운다.
+- **테스트가 잡은 결함(재현 후 수정):**
+  - TC-GATE-002-01: 시즌 종료 후에도 게이트 요청이 2건 나갔다. 하이드레이션 첫 렌더의 `useSeasonPhase`가 서버 스냅샷 "open"이라 effect가 조회를 시작했다(개발 모드 StrictMode로 2번). effect 안에서 기기 시계를 직접 읽게 고쳤다.
+  - TC-GATE-003-02: Next의 `#__next-route-announcer__`도 `role="alert"`라 테스트 선택자를 문구로 좁혔다(앱 결함 아님).
+- **리뷰 후 보강:**
+  - TC-GATE-001-01이 응답 본문 수집(비동기) 전에 검사해 헛통과할 수 있었다. gate 응답을 기다려 `"full"`인지 먼저 단언하고, 모든 본문 promise를 기다린 뒤 닉네임을 검사하게 고쳤다. 단언을 "방 코드가 없어야 함"으로 바꾸면 실패하는 것도 확인했다(본문이 실제로 수집됨).
+  - 예고 기간에 게이트 조회가 2번 나갈 수 있어(하이드레이션 때 phase "open"→"notice") effect deps에서 `phase`를 뺐다. 예고 기간 시계로 실측 1건.
+  - E2E helper의 로컬 키를 하드코딩하지 않고 `npx supabase status -o json`에서 읽는다(스택 재생성 시 키 변경, 공개 저장소에 `sb_secret_` 문자열 방지).
+  - 390px 마감 화면에서 제목이 "찼어/요"로 글자 단위 줄바꿈됐다. `body`에 `word-break: keep-all`(+`overflow-wrap: anywhere`)을 넣었다.
+- **검증(직접 실행):** `npm test` 26/26, `npm run test:e2e` 7/7(TC 8개), `npm run test:db` 143/143, `npx eslint src e2e` 0, `npm run build:vinext` 성공. 실행 후 로컬 `auth.users`·`rooms` 0건.
+  - 화면: 1280px·390px으로 랜딩(시즌 중·예고·종료), 안내(마감 5/5·없음·오류)를 캡처해 시안과 비교했다.
+  - 콘솔: 저장소가 빈 새 컨텍스트에서 `/`·`/t/[없는 코드]` 오류 0건. 앞서 MCP 브라우저에서 본 `auth/v1/token?grant_type=refresh_token` 400은 2-1 확인 때 남은 세션(사용자는 이미 삭제)의 갱신 실패였고, 새 컨텍스트에서는 나오지 않았다. 500 2건은 테스트로 일부러 만든 실패 응답이다.
+- **알아 둘 것:**
+  - `npx tsc --noEmit`은 `.next/types/validator.ts` 오류 3건을 낸다. 11-28에 `next dev`로 생긴 낡은 생성 파일이고(gitignore), 이번 변경 전에도 같은 3건이었다. `src`·`e2e` 쪽 타입 오류는 없다.
+  - Playwright 브라우저를 처음 설치했다(`npx playwright install chromium`, chromium-headless-shell v1255).
+  - `/new`(2-3)와 `/privacy`(2-7)는 아직 없어 링크가 404다. 테스트는 이동한 URL만 확인한다.
