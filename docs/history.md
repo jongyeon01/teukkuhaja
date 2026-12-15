@@ -770,3 +770,32 @@
   - SCR-003 1.0.1: REQ-TREE-004/AC-3, §7 금칙어 클라 검증 Y.
   - PRD 18 1.0.2: 단위 테스트의 TC-TREE-004-03을 "서버 DB 테스트와 같은 입력·같은 결과"로 명시(DB 테스트 쪽은 원래 포함).
 - **판단:** 판정 시점을 입력 중이 아닌 제출 시로 정했다. 예외어를 치는 도중("시발점" → "시발")에 잘못된 경고가 깜빡이기 때문이다. PLAN §12("클라이언트가 아닌 서버에서 강제")는 서버 강제가 유지되므로 고치지 않았다.
+
+## 2026-12-15 구현 2-1 프론트 기반
+
+**한 일:**
+- `@supabase/supabase-js` 2.120.1 설치, `src/lib/supabase.ts`에 브라우저 클라이언트 1개. 익명 세션은 브라우저에서만 쓰므로 `@supabase/ssr`은 두지 않았다.
+- 로컬 `supabase/config.jsonc`: `enable_anonymous_sign_ins: true`, captcha `turnstile` + Cloudflare 공개 테스트 비밀 키(`1x…AA`, 항상 통과).
+- `globals.css`: DESIGN.md 색·글자 크기·둥글기 토큰을 `@theme`로, 그림자 3종(`shadow-sticker`·`shadow-panel`·`shadow-note`)과 스티커 칼선(`sticker-cut-5`/`-2`), 모눈 바탕. 다크 모드·Geist 제거.
+- 글꼴은 `@fontsource/gaegu`(700)·`@fontsource/ibm-plex-sans-kr`(400/500/600)로 직접 호스팅. 고지는 루트 `NOTICE.md`.
+- `layout.tsx`: `lang="ko"`, title "트꾸하자", description은 CPY-LAND-001·002.
+
+**판단과 근거:**
+- 글꼴을 `next/font/google`로 쓰지 않았다. vinext는 이를 실행 중 Google CDN에서 불러온다(vinext README "Runtime CDN loading"). 그러면 동의 전에도 방문자 IP가 Google로 가고 PRD 16의 CSP 허용 목록·국외 이전 항목에 없는 출처가 생긴다.
+- `@google/design.md export --format css-tailwind` 결과 중 이름 붙은 spacing(`--spacing-sm` 등)은 옮기지 않았다. Tailwind v4에서 정의하면 `max-w-sm`이 24rem이 아닌 8px이 된다(컴파일 실측). DESIGN.md 간격은 4px 배수라 기본 숫자 유틸리티(`p-2`=8px)로 쓴다. 역할별 `--font-*`(display 등 10개)도 글꼴 2개(`font-hand`·`font-sans`)로 묶고, 굵기·줄 간격은 `--text-*--font-weight`·`--line-height` 하위 값으로 붙여 `text-display` 하나로 크기·굵기·줄 간격이 같이 적용되게 했다.
+
+**검증(직접 실행):**
+- 익명 로그인 서버 강제(F-015 AC-1): 로컬 `/auth/v1/signup`에 토큰 없이 → 400 `captcha_failed`, 더미 토큰 `XXXX.DUMMY.TOKEN.XXXX` → 200. 확인용으로 생긴 익명 사용자는 지웠다.
+- `npm run test:db` 143/143, `npm test` 20/20, `npx eslint src` 0, `npm run build:vinext` 성공.
+- 개발 서버 + 브라우저: `lang=ko`, 바탕 #FBFCF8 + 격자, 글자 #1F2A44, 본문 IBM Plex Sans KR. Gaegu·Plex woff2가 모두 localhost에서 로드, Google 요청 0건, 콘솔 오류·경고 0.
+
+**알아 둘 것:**
+- 로컬 테스트 비밀 키는 아무 비어 있지 않은 토큰("bogus")도 통과시킨다(실측 200). 토큰 없음만 거부한다. 실제 토큰 검증은 운영 비밀 키에서만 일어난다.
+- **미해결(사용자 조치 필요):** `.env.local`의 `NEXT_PUBLIC_SUPABASE_URL`이 URL 형식이 아니다(프로젝트 ref + 인라인 주석). `.env.development.local`을 두기 전에는 개발 서버에서 `src/lib/supabase.ts`를 불러오면 `Invalid supabaseUrl: Must be a valid HTTP or HTTPS URL.`로 실패했다(브라우저 실측). 운영 빌드는 지금도 이 값을 쓴다. 값은 `https://<ref>.supabase.co` 형식이어야 한다.
+- 클라이언트 경로는 로컬 스택 URL·publishable 키로 `createClient`를 직접 만들어 확인했다: `signInAnonymously()` 토큰 없음 → `captcha_failed`, 더미 토큰 → 성공·`is_anonymous=true`·localStorage(`sb-127-auth-token`)에 세션 저장. 확인용 익명 사용자는 지웠다.
+- **환경 분리(사용자 결정 A안):** `.env.local` = 운영 값(배포 빌드용), `.env.development.local` = 로컬 값(개발 서버용; 로컬 스택 URL·publishable 키, Turnstile 테스트 사이트 키 `1x00000000000000000000AA`). 두 파일 다 읽히지만 개발 서버에서는 `.env.development.local`이 우선한다(vinext README "loadEnv" 순서, Next `environment-variables.md` "Load Order"). 사용자가 직접 설정했다.
+  - 검증(직접 실행): 개발 서버에서 `src/lib/supabase.ts`를 그대로 불러와 `signInAnonymously` → 토큰 없음 `captcha_failed`, 더미 토큰 성공, 세션 발급자 `127.0.0.1:54321`. 값 끝의 인라인 `#` 주석이 값에 섞이지 않는 것도 이 결과로 확인했다. 확인용 익명 사용자는 지웠다.
+  - `.env.local` URL은 사용자가 `https://<ref>.supabase.co` 형식으로 고쳤다. 그 URL과 publishable 키로 운영 `/auth/v1/settings`가 200을 돌려줘 둘이 짝이 맞는다.
+  - **운영 확인 필요:** 같은 응답에서 운영 프로젝트의 `external.anonymous_users`가 `false`다(2026-12-15 실측). 운영 배포 전에 대시보드에서 익명 로그인을 켜고 Turnstile captcha(비밀 키)를 설정해야 한다. captcha 설정 여부는 이 응답에 나오지 않아 확인하지 못했다.
+- 빌드된 worker 번들에 `fonts.googleapis.com` 문자열이 있다. vinext의 `next/font/google` shim 코드가 함께 묶인 것이고, 앱이 쓰지 않으므로 요청은 생기지 않는다(브라우저 실측 0건).
+- Tailwind v4는 쓰인 테마 변수만 CSS에 낸다. `--font-hand` 등은 클래스를 처음 쓰는 화면(2-2)부터 생긴다.
