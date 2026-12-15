@@ -43,7 +43,8 @@
   --font-hand: "Gaegu", cursive;
   --font-sans: "IBM Plex Sans KR", system-ui, sans-serif;
 
-  --text-display: 4.25rem;
+  /* DESIGN.md Typography: display는 clamp(34px, 5.4vw, 68px). frontmatter 4.25rem(68px)은 최댓값 */
+  --text-display: clamp(34px, 5.4vw, 68px);
   --text-display--line-height: 1.1;
   --text-display--letter-spacing: -0.5px;
   --text-display--font-weight: 700;
@@ -107,4 +108,7 @@ body {
   font-family: var(--font-sans);
   font-size: var(--text-body-md);
   line-height: var(--text-body-md--line-height);
+  /* 한글은 기본값이면 글자 단위로 줄바꿈해 "찼어/요"처럼 끊긴다(390px 캡처로 확인). 어절 단위로 끊는다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
