@@ -232,7 +232,8 @@
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
-      "anonymous_users": 30,
+      // 로컬만 올림: E2E 1회에 익명 사용자 여러 명을 만들어 IP당 시간당 30회 기본값에 곧 걸린다. 운영은 대시보드 값(기본 30)
+      "anonymous_users": 1000,
       // Number of sessions that can be refreshed in a 5 minute interval per IP address.
       "token_refresh": 150,
       // Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
