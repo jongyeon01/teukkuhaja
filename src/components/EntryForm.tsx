@@ -25,10 +25,12 @@ type Props = {
   token?: string;
   onEntered: (roomCode: string) => void;
   onFull?: () => void;
+  // 트리 화면에서 세션이 해제돼 돌아온 경우의 안내(CPY-AUTH-102)
+  notice?: string;
 };
 
 // SCR-002 입장. 서버 판정이 기준이고(BR-004·005·007·012) 여기서는 즉시 피드백과 불필요한 호출 차단만 한다.
-export function EntryForm({ mode, code, remaining, token, onEntered, onFull }: Props) {
+export function EntryForm({ mode, code, remaining, token, onEntered, onFull, notice }: Props) {
   const ids = useId();
   const nickRef = useRef<HTMLInputElement>(null);
   const [nick, setNick] = useState("");
@@ -109,7 +111,11 @@ export function EntryForm({ mode, code, remaining, token, onEntered, onFull }: P
         if (c === "ERR-ROOM-002" && onFull) return onFull();
         return fail(c);
       }
-      onEntered(mode === "create" ? res.data.room_code : code!);
+      const roomCode = mode === "create" ? res.data.room_code : code!;
+      // REQ-TREE-001/AC-4: 새로 참여해 토큰을 받은 첫 진입에만 트리 화면이 재입장 링크 패널을 연다.
+      // 이미 참여자였던 join(already_member)은 토큰이 null이라 표시하지 않는다
+      if (res.data.reentry_token) sessionStorage.setItem(`tk:first:${roomCode}`, "1");
+      onEntered(roomCode);
     } finally {
       setBusy(false);
     }
@@ -140,6 +146,12 @@ export function EntryForm({ mode, code, remaining, token, onEntered, onFull }: P
             </div>
           )}
         </div>
+
+        {notice && (
+          <p role="status" className="bg-note px-4 py-3 text-body-md shadow-note">
+            {notice}
+          </p>
+        )}
 
         {needsProfile && (
           <>
