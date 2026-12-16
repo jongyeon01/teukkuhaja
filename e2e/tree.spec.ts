@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   browserUserId,
   cleanupUsers,
@@ -8,7 +8,7 @@ import {
   seedRoom,
   type SeededRoom,
 } from "./helpers/supabase";
-import { treeReady } from "./helpers/tree";
+import { canvas, enter, marker, markers, newPage, tapTree, treeReady } from "./helpers/tree";
 
 // SCR-003 트리 꾸미기. 다른 참여자 화면에 실시간으로 반영되는지는 2-5(Realtime)에서 본다.
 // 여기서는 내 화면과 서버(DB) 상태, 그리고 다른 참여자가 새로 열었을 때의 화면을 확인한다.
@@ -34,25 +34,8 @@ test.afterEach(async ({ context }) => {
   await cleanupUsers(created.splice(0));
 });
 
-// 시드한 참여자 i의 재입장 링크로 들어간다(입장 화면을 거쳐 이 브라우저 세션이 그 참여자로 연결된다)
-async function enter(page: Page, room: SeededRoom, i = 0) {
-  await page.goto(`/t/${room.code}#k=${room.tokens[i]}`);
-  await page.getByRole("button", { name: "나로 들어가기" }).click();
-  await expect(treeReady(page)).toBeVisible();
-}
-async function newPage(browser: Browser) {
-  const ctx = await browser.newContext();
-  return ctx.newPage();
-}
-const canvas = (page: Page) => page.getByRole("button", { name: /^트리에 .+ 달기$/ });
-const markers = (page: Page) => page.locator("[data-ornament]");
-const marker = (page: Page, id: string) => page.locator(`[data-ornament="${id}"]`);
 const memo = (page: Page) => page.getByRole("group", { name: "장식 메모" });
 const toast = (page: Page, text: string) => page.getByRole("status").filter({ hasText: text });
-async function tapTree(page: Page, x: number, y: number) {
-  const box = (await canvas(page).boundingBox())!;
-  await canvas(page).click({ position: { x: box.width * x, y: box.height * y } });
-}
 async function place(client: SeededRoom["clients"][number], code: string, x: number, y: number, message: string | null = null) {
   const { data, error } = await client.rpc("place_ornament", { p_code: code, p_kind: "ball", p_x: x, p_y: y, p_message: message });
   if (error) throw error;
@@ -301,9 +284,10 @@ test("TC-TREE-003-05 다른 기기에서 지운 장식 수정 → 이미 지워�
   try {
     const id = await place(room.clients[0], room.code, 0.5, 0.5);
     await enter(page, room);
-    await deleteOrnamentAsAdmin(id);
+    // 수정 시트를 연 채로 다른 기기에서 지운다(지운 사실은 실시간으로 먼저 와서 마커는 이미 사라질 수 있다)
     await marker(page, id).click();
     await memo(page).getByRole("button", { name: "메시지 수정" }).click();
+    await deleteOrnamentAsAdmin(id);
     await page.getByRole("dialog").getByLabel("마음을 적어 주세요 (선택, 100자까지)").fill("늦은 수정");
     await page.getByRole("dialog").getByRole("button", { name: "저장" }).click();
     await expect(toast(page, COPY.gone)).toBeVisible();

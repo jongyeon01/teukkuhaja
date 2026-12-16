@@ -128,3 +128,16 @@ body {
     opacity: 0;
   }
 }
+
+/* 원격 커서는 0.5초 간격으로 오는 위치 사이를 보간한다(REQ-TREE-006 "받는 쪽은 보간") */
+.remote-cursor {
+  transition:
+    left 500ms linear,
+    top 500ms linear,
+    opacity 300ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .remote-cursor {
+    transition: none;
+  }
+}
