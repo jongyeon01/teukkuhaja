@@ -10,10 +10,18 @@ const SECRET_KEY = status.SECRET_KEY;
 // 로컬 captcha는 Cloudflare 테스트 비밀 키라 이 더미 토큰을 통과시킨다(supabase/config.jsonc)
 const CAPTCHA_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 
-const admin = createClient(URL, SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+// Node(undici)가 연결을 재사용하면 로컬 스택 요청이 매번 약 350ms, 가끔 1~3초 늦어진다. 브라우저 fetch와 curl, 연결을 닫는
+// 요청은 2~10ms다(2026-12-16 측정). 테스트 쪽 쓰기 시각이 실시간 반영 지연(TC-TREE-005-01)을 가리지 않게 연결을 매번 닫는다
+const closingFetch: typeof fetch = (input, init) => {
+  const headers = new Headers(init?.headers);
+  headers.set("Connection", "close");
+  return fetch(input, { ...init, headers });
+};
+const OPTS = { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: closingFetch } };
+const admin = createClient(URL, SECRET_KEY, OPTS);
 
 async function anonClient() {
-  const c = createClient(URL, PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const c = createClient(URL, PUBLISHABLE_KEY, OPTS);
   const { data, error } = await c.auth.signInAnonymously({ options: { captchaToken: CAPTCHA_TOKEN } });
   if (error || !data.user) throw error ?? new Error("anonymous sign-in failed");
   return { client: c, userId: data.user.id };
@@ -97,14 +105,20 @@ export async function cleanupUsers(userIds: (string | null)[]) {
 
 // 서버에 저장된 방 상태(화면 표시와 비교용)
 export async function roomState(code: string) {
-  const { data: room } = await admin.from("rooms").select("id, lights_on").eq("code", code).single();
+  const { data: room } = await admin.from("rooms").select("id, lights_on, co_presence_at").eq("code", code).single();
   const { data: ornaments } = await admin.from("ornaments").select("*").eq("room_id", room!.id).order("created_at");
   const { data: people } = await admin
     .from("participants")
     .select("id, nickname, first_ornament_at")
     .eq("room_id", room!.id)
     .order("created_at");
-  return { lights: room!.lights_on as boolean, ornaments: ornaments ?? [], participants: people ?? [] };
+  return {
+    roomId: room!.id as string,
+    lights: room!.lights_on as boolean,
+    coPresenceAt: room!.co_presence_at as string | null,
+    ornaments: ornaments ?? [],
+    participants: people ?? [],
+  };
 }
 
 // 다른 기기에서 지운 상황 재현
@@ -131,4 +145,27 @@ export async function rpcAsBrowser(page: import("@playwright/test").Page, fn: st
     },
     { url: URL, key: PUBLISHABLE_KEY, fn, args, times },
   );
+}
+
+// 어느 방에도 참여하지 않은 익명 사용자(권한 거부 확인용)
+export async function outsider() {
+  return (await anonClient()).client;
+}
+
+// Node 클라이언트로 방 채널에 들어간다. 결과 상태(SUBSCRIBED·CHANNEL_ERROR 등)와 받은 broadcast를 돌려준다
+export async function joinChannel(client: SupabaseClient, roomId: string) {
+  await client.realtime.setAuth();
+  const received: { event: string; payload: unknown }[] = [];
+  const ch = client.channel(`room:${roomId}`, { config: { private: true } });
+  ch.on("broadcast", { event: "*" }, (m) => received.push({ event: m.event, payload: m.payload }));
+  const status = await new Promise<string>((resolve) => {
+    const t = setTimeout(() => resolve("NO_RESPONSE"), 8000);
+    ch.subscribe((s) => {
+      if (s === "SUBSCRIBED" || s === "CHANNEL_ERROR" || s === "TIMED_OUT") {
+        clearTimeout(t);
+        resolve(s);
+      }
+    });
+  });
+  return { ch, status, received, leave: () => client.removeChannel(ch) };
 }

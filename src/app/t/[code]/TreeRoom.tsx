@@ -10,6 +10,7 @@ import { checkBanned } from "@/lib/banned";
 import { ERROR_COPY, rpcErrorCode } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { graphemeLength, trimText } from "@/lib/text";
+import { useRoomChannel } from "./useRoomChannel";
 
 type Orn = {
   id: string;
@@ -21,10 +22,17 @@ type Orn = {
   // 낙관적으로 그린 임시 마커가 서버 행으로 바뀌어도 다시 마운트되지 않게(놓기 애니메이션 1회) 처음 키를 유지한다
   key?: string;
 };
-type Tree = { lights: boolean; me: string; names: Map<string, string>; orns: Orn[]; hidden: Set<string> };
+type Tree = { roomId: string; lights: boolean; me: string; names: Map<string, string>; orns: Orn[]; hidden: Set<string> };
 type SheetKind = "message" | "delete" | "menu" | "reentry" | "hidden";
 
 const MSG_MAX = 100;
+// 친구 색: 참여 순서대로 friend-1~5(DESIGN.md)
+const FRIEND = ["#F2B826", "#6FB7E8", "#F29BB8", "#8FD19E", "#C9A7F0"];
+// 이 시간 넘게 움직임이 없으면 커서를 흐리게 한다(REQ-TREE-006/AC-2)
+const CURSOR_IDLE_MS = 3000;
+const ORN_COLS = "id, participant_id, kind, x, y, message";
+// 서버 값(real)은 보낸 값과 소수 아래 자리가 조금 다르다. 내 임시 마커와 같은 장식인지 볼 때 이만큼은 같다고 본다
+const SAME_POS = 1e-4;
 const SUGGESTIONS = ["메리 크리스마스!", "올해도 고마웠어", "내년에도 같이 놀자", "보고 싶다!", "행복한 연말 보내"];
 // 이보다 적게 움직이면 끌기가 아니라 탭으로 본다
 const DRAG_PX = 6;
@@ -51,7 +59,7 @@ async function loadTree(code: string): Promise<Tree> {
   const rid = room.data.id;
   const [ps, os, hs, me] = await Promise.all([
     supabase.from("participants").select("id, nickname").eq("room_id", rid).order("created_at"),
-    supabase.from("ornaments").select("id, participant_id, kind, x, y, message").eq("room_id", rid).order("created_at"),
+    supabase.from("ornaments").select(ORN_COLS).eq("room_id", rid).order("created_at"),
     supabase.from("hidden_ornaments").select("ornament_id"),
     // 내 participant_id를 돌려주는 RPC가 따로 없다. join_room은 기존 참여자면 입력·연령·빈도 검사보다 먼저
     // 그 참여자를 돌려주고 아무것도 쓰지 않는다(rpc.sql join_room, pgTAP 003으로 순서 고정).
@@ -64,6 +72,7 @@ async function loadTree(code: string): Promise<Tree> {
     throw c === "ERR-JOIN-004" ? "ERR-AUTH-002" : c;
   }
   return {
+    roomId: rid,
     lights: room.data.lights_on,
     me: me.data.participant_id,
     names: new Map(ps.data!.map((p) => [p.id, p.nickname])),
@@ -72,13 +81,13 @@ async function loadTree(code: string): Promise<Tree> {
   };
 }
 
-// SCR-003 트리 꾸미기. 쓰기는 모두 RPC이고 서버 판정이 기준이다(PRD 11). 다른 참여자의 변화 반영(Realtime)은 2-5에서 붙인다.
+// SCR-003 트리 꾸미기. 쓰기는 모두 RPC이고 서버 판정이 기준이다(PRD 11). 다른 참여자의 변화는 방 채널(useRoomChannel)로 받는다.
 export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: string) => void }) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
   const [loadErr, setLoadErr] = useState("ERR-SYS-001");
   const [attempt, setAttempt] = useState(0);
-  const [tree, setTree] = useState<Omit<Tree, "orns" | "hidden" | "lights">>({ me: "", names: new Map() });
+  const [tree, setTree] = useState<Omit<Tree, "orns" | "hidden" | "lights">>({ roomId: "", me: "", names: new Map() });
   const [orns, setOrns] = useState<Orn[]>([]);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [lights, setLights] = useState(false);
@@ -101,15 +110,24 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
   const [copyFailed, setCopyFailed] = useState(false);
   const [toast, setToast] = useState<{ text: string; error: boolean } | null>(null);
 
+  // 서버 상태 전체를 화면에 반영한다. 이미 그린 장식의 key는 유지해(놓기 애니메이션 재생 방지) 아직 응답을 기다리는 임시 마커는 남긴다
+  function applyTree(t: Tree) {
+    setTree({ roomId: t.roomId, me: t.me, names: t.names });
+    setOrns((os) => {
+      const keys = new Map(os.map((o) => [o.id, o.key]));
+      const rows = t.orns.map((o) => ({ ...o, key: keys.get(o.id) }));
+      return [...rows, ...os.filter((o) => o.id.startsWith("tmp-"))];
+    });
+    setHidden(t.hidden);
+    setLights(t.lights);
+  }
+
   useEffect(() => {
     let cancelled = false;
     loadTree(code).then(
       (t) => {
         if (cancelled) return;
-        setTree({ me: t.me, names: t.names });
-        setOrns(t.orns);
-        setHidden(t.hidden);
-        setLights(t.lights);
+        applyTree(t);
         setStatus("ready");
         localStorage.setItem(memberKey(code), "1");
       },
@@ -143,8 +161,80 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
     return () => clearTimeout(t);
   }, [toast]);
 
-  const ready = status === "ready";
   const me = tree.me;
+  const participantIds = new Set(tree.names.keys());
+
+  // 서버 행 1개를 반영한다. 내가 놓은 장식은 RPC 응답과 채널 이벤트 중 무엇이 먼저 오든 임시 마커 자리에 1개만 남는다
+  function upsertRow(row: Orn) {
+    setOrns((os) => {
+      const i = os.findIndex((o) => o.id === row.id);
+      if (i >= 0) return os.map((o, j) => (j === i ? { ...toOrn(row), key: o.key } : o));
+      const t = os.findIndex(
+        (o) =>
+          o.id.startsWith("tmp-") &&
+          o.participant_id === row.participant_id &&
+          o.kind === row.kind &&
+          Math.abs(o.x - row.x) < SAME_POS &&
+          Math.abs(o.y - row.y) < SAME_POS,
+      );
+      if (t >= 0) return os.map((o, j) => (j === t ? { ...toOrn(row), key: o.key } : o));
+      return [...os, toOrn(row)];
+    });
+  }
+  const dropRow = (id: string) => setOrns((os) => os.filter((o) => o.id !== id));
+
+  const { conn, present, cursors, sendCursor } = useRoomChannel(status === "ready" ? tree.roomId : null, me, participantIds, {
+    async ornamentChanged(id) {
+      const r = await supabase.from("ornaments").select(ORN_COLS).eq("id", id).maybeSingle();
+      if (r.data) upsertRow(r.data as Orn);
+    },
+    async ornamentRemoved(id) {
+      const r = await supabase.from("ornaments").select("id").eq("id", id).maybeSingle();
+      if (!r.error && !r.data) dropRow(id);
+    },
+    async lightsChanged() {
+      const r = await supabase.from("rooms").select("lights_on").eq("id", tree.roomId).maybeSingle();
+      if (r.data) setLights(r.data.lights_on);
+    },
+    async participantsChanged() {
+      const r = await supabase.from("participants").select("id, nickname").eq("room_id", tree.roomId).order("created_at");
+      if (r.data) setTree((t) => ({ ...t, names: new Map(r.data.map((p) => [p.id, p.nickname])) }));
+    },
+    resync(afterLoss) {
+      loadTree(code).then(
+        (t) => {
+          applyTree(t);
+          if (afterLoss) setToast({ text: "다시 연결됐어요", error: false });
+        },
+        (e) => {
+          if (typeof e === "string" && LEAVE.has(e)) onLeave(e);
+        },
+      );
+    },
+  });
+  // 채널이 끊겼으면 쓰기를 막고 요청을 쌓아 두지 않는다(REQ-TREE-002/AC-4, 005/AC-2). 연결 중(진입 직후)에는 막지 않는다
+  const ready = status === "ready" && conn !== "lost";
+  // 화면의 접속자·커서는 DB 참여자만, 참여 순서대로
+  const online = [...tree.names.keys()].filter((id) => present.includes(id));
+  const color = (id: string) => FRIEND[[...tree.names.keys()].indexOf(id) % FRIEND.length];
+
+  // REQ-MEAS-001/AC-2: 서로 다른 참여자 2명 이상을 처음 확인하면 1번 기록한다(서버도 최초 1회만 기록)
+  const coMarked = useRef(false);
+  useEffect(() => {
+    if (online.length < 2 || coMarked.current) return;
+    coMarked.current = true;
+    // PostgREST 빌더는 then을 불러야 요청이 나간다(void만으로는 보내지지 않음, E2E로 확인)
+    supabase.rpc("mark_co_presence", { p_code: code }).then(() => {});
+  }, [online.length, code]);
+
+  // 커서 흐림 판정용 시계. 커서가 있을 때만 1초마다 돈다
+  const [now, setNow] = useState(() => Date.now());
+  const hasCursors = Object.keys(cursors).length > 0;
+  useEffect(() => {
+    if (!hasCursors) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [hasCursors]);
   const visible = orns.filter((o) => !hidden.has(o.id));
   const hiddenOrns = orns.filter((o) => hidden.has(o.id));
   const sel = orns.find((o) => o.id === selected) ?? null;
@@ -256,7 +346,7 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
         }
         return fail(c);
       }
-      setOrns((os) => os.map((o) => (o.id === temp.id ? { ...toOrn(r.data), key: temp.key } : o)));
+      upsertRow(r.data);
       setText("");
     } finally {
       setBusy(false);
@@ -352,7 +442,7 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
       <button
         type="button"
         aria-label="메뉴"
-        disabled={!ready}
+        disabled={status !== "ready"}
         onClick={() => setSheet("menu")}
         className="flex size-11 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-ink bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-45"
       >
@@ -394,8 +484,13 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
     <>
       {header}
       <SeasonNoticeBanner />
+      {conn === "lost" && (
+        <p role="status" className="mx-[clamp(12px,2.4vw,32px)] mb-2 self-start bg-note px-4 py-2.5 text-[15px] leading-normal shadow-note">
+          연결이 끊겼어요. 다시 연결하는 중…
+        </p>
+      )}
       <main
-        aria-busy={!ready}
+        aria-busy={status !== "ready"}
         className="flex flex-1 flex-wrap-reverse items-stretch gap-x-5 px-[clamp(12px,2.4vw,32px)] pb-[clamp(12px,2.4vw,24px)]"
       >
         <aside
@@ -411,7 +506,7 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
                 aria-pressed={picked === k}
                 disabled={!ready}
                 onClick={() => setPicked(k)}
-                className={`flex h-[54px] items-center justify-center rounded-full border-2 border-dashed focus-visible:outline-2 focus-visible:outline-ink ${picked === k ? "border-ink" : "border-transparent"}`}
+                className={`flex h-[54px] items-center justify-center rounded-full border-2 border-dashed focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-45 ${picked === k ? "border-ink" : "border-transparent"}`}
               >
                 <Ornament kind={k} size={32} />
               </button>
@@ -454,10 +549,55 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
         </aside>
 
         <section aria-label="트리" className="relative flex min-w-0 flex-[999_1_480px] items-center justify-center px-1 pt-1 pb-4">
+          {conn === "live" && online.length > 0 && (
+            <div
+              role="group"
+              aria-labelledby="who-title"
+              className="absolute top-1 right-3 z-20 flex flex-col gap-2 rounded-sm bg-surface px-3.5 pt-2.5 pb-3 shadow-panel"
+            >
+              <span id="who-title" className="text-caption text-ink-soft">
+                지금 함께 있는 친구
+              </span>
+              <ul className="flex flex-col gap-2">
+                {online.map((id) => (
+                  <li key={id} className="inline-flex items-center gap-1.5 text-[14px] font-medium">
+                    <span
+                      aria-hidden
+                      style={{ background: color(id) }}
+                      className="flex size-7 items-center justify-center rounded-full font-hand text-[16px] font-bold shadow-sticker-sm"
+                    >
+                      {[...(tree.names.get(id) ?? "")][0]}
+                    </span>
+                    {tree.names.get(id)}
+                    {id === me && " (나)"}
+                  </li>
+                ))}
+              </ul>
+              {/* REQ-TREE-006/AC-3: 나만 있으면 초대를 권한다. 초대 화면(SCR-004)은 2-6에서 연결한다 */}
+              {online.length === 1 && (
+                <div className="flex max-w-[180px] flex-col gap-2 border-t border-dashed border-line pt-2">
+                  <p className="text-body-sm">아직 혼자예요. 친구를 불러 볼까요?</p>
+                  <button
+                    type="button"
+                    disabled
+                    className="flex h-11 items-center justify-center rounded-lg border-[1.5px] border-ink bg-surface text-[14px] font-semibold disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    친구 초대하기
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           {/* Esc로 장식 메모를 닫는다. 포커스는 메모가 아니라 방금 누른 마커에 있으므로 트리 영역에서 받는다 */}
           <div
             ref={canvasRef}
             onKeyDown={(e) => e.key === "Escape" && (setSelected(null), setMoving(null))}
+            onPointerMove={(e) => {
+              const r = canvasRef.current!.getBoundingClientRect();
+              const x = (e.clientX - r.left) / r.width;
+              const y = (e.clientY - r.top) / r.height;
+              if (x >= 0 && x <= 1 && y >= 0 && y <= 1) sendCursor(x, y);
+            }}
             className="relative aspect-[4/5] w-[min(100%,540px)]"
           >
             <TreeArt lit={lights} />
@@ -487,7 +627,7 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
                   }}
                   onClick={() => {
                     if (suppressClick.current) return void (suppressClick.current = false);
-                    if (!ready || o.id.startsWith("tmp-")) return;
+                    if (status !== "ready" || o.id.startsWith("tmp-")) return;
                     setMoving(null);
                     setSelected(selected === o.id ? null : o.id);
                   }}
@@ -523,12 +663,12 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
                 <div className="flex flex-wrap gap-x-3 border-t border-dashed border-ink/30 pt-1 text-body-sm font-semibold">
                   {sel.participant_id === me ? (
                     <>
-                      <button type="button" className="min-h-11 underline" onClick={() => (setMoving(sel.id), setSelected(null))}>
+                      <button type="button" disabled={!ready} className="min-h-11 underline disabled:opacity-45" onClick={() => (setMoving(sel.id), setSelected(null))}>
                         옮기기
                       </button>
                       <button
                         type="button"
-                        className="min-h-11 underline"
+                        disabled={!ready} className="min-h-11 underline disabled:opacity-45"
                         onClick={() => {
                           setEditing(sel.id);
                           setText(sel.message ?? "");
@@ -540,17 +680,41 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
                       >
                         메시지 수정
                       </button>
-                      <button type="button" className="min-h-11 underline" onClick={() => setSheet("delete")}>
+                      <button type="button" disabled={!ready} className="min-h-11 underline disabled:opacity-45" onClick={() => setSheet("delete")}>
                         지우기
                       </button>
                     </>
                   ) : (
-                    <button type="button" className="min-h-11 underline" onClick={() => setHide(sel.id, true)}>
+                    <button type="button" disabled={!ready} className="min-h-11 underline disabled:opacity-45" onClick={() => setHide(sel.id, true)}>
                       내 화면에서 숨기기
                     </button>
                   )}
                 </div>
               </div>
+            )}
+            {Object.entries(cursors).map(([id, c]) =>
+              conn === "live" && online.includes(id) && id !== me ? (
+                <div
+                  key={id}
+                  data-cursor={id}
+                  aria-hidden
+                  style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%`, opacity: now - c.at > CURSOR_IDLE_MS ? 0.35 : 1 }}
+                  className="remote-cursor pointer-events-none absolute z-10 flex items-start"
+                >
+                  <svg width="20" height="24" viewBox="0 0 18 22">
+                    <path
+                      d="M2 1.5 V17 L6.5 12.6 L9.6 19.8 L12.4 18.6 L9.4 11.6 H15.6 Z"
+                      fill={color(id)}
+                      stroke="#FFFFFF"
+                      strokeWidth="1.8"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span style={{ background: color(id) }} className="mt-4 rounded-xs px-2 py-0.5 text-[12px] font-semibold shadow-[0_0_0_2px_#fff]">
+                    {tree.names.get(id)}
+                  </span>
+                </div>
+              ) : null,
             )}
           </div>
         </section>
@@ -603,7 +767,7 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
               </button>
             ))}
           </div>
-          <button type="submit" disabled={tooLong || busy} className={BTN_PRIMARY}>
+          <button type="submit" disabled={tooLong || busy || !ready} className={BTN_PRIMARY}>
             {editing ? "저장" : "달기"}
           </button>
         </form>
@@ -631,7 +795,7 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
             <p role="alert" className="bg-note px-4 py-3 text-body-md shadow-note">
               새 링크를 만들면 예전 링크는 더 이상 쓸 수 없고, 이 기기를 뺀 다른 기기는 다시 들어와야 해요.
             </p>
-            <button type="button" disabled={busy} className={BTN_PRIMARY} onClick={regenerate}>
+            <button type="button" disabled={busy || !ready} className={BTN_PRIMARY} onClick={regenerate}>
               새 링크 만들기
             </button>
             <button type="button" className={BTN_SECONDARY} onClick={() => setConfirmRegen(false)}>
