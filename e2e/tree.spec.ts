@@ -8,7 +8,7 @@ import {
   seedRoom,
   type SeededRoom,
 } from "./helpers/supabase";
-import { canvas, enter, marker, markers, newPage, tapTree, treeReady } from "./helpers/tree";
+import { canvas, enter, marker, markers, newPage, onTop, tapTree, treeReady } from "./helpers/tree";
 
 // SCR-003 트리 꾸미기. 다른 참여자 화면에 실시간으로 반영되는지는 2-5(Realtime)에서 본다.
 // 여기서는 내 화면과 서버(DB) 상태, 그리고 다른 참여자가 새로 열었을 때의 화면을 확인한다.
@@ -465,6 +465,7 @@ test("TC-TREE-009-01 재입장 링크는 가린 글자로 보이고 복사하면
     await expect(panel.locator("a")).toHaveCount(0);
     await panel.getByRole("button", { name: "내 재입장 링크 복사" }).click();
     await expect(toast(page, "링크를 복사했어요")).toBeVisible();
+    expect(await onTop(toast(page, "링크를 복사했어요"))).toBe(true);
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toBe(`${new URL(page.url()).origin}/t/${room.code}#k=${room.tokens[0]}`);
   } finally {
