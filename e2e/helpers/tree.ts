@@ -26,3 +26,17 @@ export async function tapTree(page: Page, x: number, y: number) {
   const box = (await canvas(page).boundingBox())!;
   await canvas(page).click({ position: { x: box.width * x, y: box.height * y } });
 }
+
+// 요소가 그 자리에서 맨 위에 그려지는지(다른 요소·최상위 층 대화상자에 가려지지 않았는지).
+// 토스트는 pointer-events:none이라 elementFromPoint가 건너뛰므로 잠시 켜고 잰다
+export async function onTop(locator: import("@playwright/test").Locator) {
+  return locator.evaluate((el) => {
+    const h = el as HTMLElement;
+    const prev = h.style.pointerEvents;
+    h.style.pointerEvents = "auto";
+    const r = h.getBoundingClientRect();
+    const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    h.style.pointerEvents = prev;
+    return top === h || h.contains(top);
+  });
+}

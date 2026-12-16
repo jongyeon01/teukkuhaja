@@ -169,3 +169,10 @@ export async function joinChannel(client: SupabaseClient, roomId: string) {
   });
   return { ch, status, received, leave: () => client.removeChannel(ch) };
 }
+
+// 판정 기록(result_actions) 종류 목록. 클라이언트는 이 테이블을 읽을 수 없어 관리자 키로 본다
+export async function resultActions(code: string) {
+  const { data: room } = await admin.from("rooms").select("id").eq("code", code).single();
+  const { data } = await admin.from("result_actions").select("kind").eq("room_id", room!.id);
+  return (data ?? []).map((r) => r.kind as string).sort();
+}

@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { SeasonNoticeBanner } from "@/app/_landing/SeasonAware";
 import { ORNAMENT_KINDS, ORNAMENT_LABEL, Ornament, type OrnamentKind } from "@/components/Ornament";
-import { BTN_PRIMARY, BTN_SECONDARY, Sheet } from "@/components/Sheet";
+import { BTN_PRIMARY, BTN_SECONDARY, Sheet, Toast } from "@/components/Sheet";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TreeArt } from "@/components/TreeArt";
 import { checkBanned } from "@/lib/banned";
 import { ERROR_COPY, rpcErrorCode } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { graphemeLength, trimText } from "@/lib/text";
+import { ShareSheet } from "./ShareSheet";
 import { useRoomChannel } from "./useRoomChannel";
 
 type Orn = {
@@ -23,7 +24,7 @@ type Orn = {
   key?: string;
 };
 type Tree = { roomId: string; lights: boolean; me: string; names: Map<string, string>; orns: Orn[]; hidden: Set<string> };
-type SheetKind = "message" | "delete" | "menu" | "reentry" | "hidden";
+type SheetKind = "message" | "delete" | "menu" | "reentry" | "hidden" | "share";
 
 const MSG_MAX = 100;
 // 친구 색: 참여 순서대로 friend-1~5(DESIGN.md)
@@ -45,7 +46,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const toOrn = (r: Orn): Orn => ({ id: r.id, participant_id: r.participant_id, kind: r.kind, x: r.x, y: r.y, message: r.message });
 
 // 기울기 컬럼이 없다. id에서 정해 모든 화면에서 같은 각도로 보이게 한다(DESIGN.md -14°~+12°)
-function tilt(id: string) {
+export function tilt(id: string) {
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0;
   return (Math.abs(h) % 27) - 14;
@@ -537,11 +538,12 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
               </svg>
               {lights ? "불 끄기" : "불 켜기"}
             </button>
-            {/* SCR-004(공유)는 2-6에서 연결한다 */}
+            {/* 저장·공유는 기기 안에서 하므로 연결이 끊겨도 막지 않는다(SCR-004 §4) */}
             <button
               type="button"
-              disabled
-              className="flex h-[52px] flex-[1_1_140px] items-center justify-center rounded-xl bg-primary font-hand text-[21px] font-bold text-on-primary shadow-sticker disabled:cursor-not-allowed disabled:opacity-45"
+              disabled={status !== "ready"}
+              onClick={() => setSheet("share")}
+              className="flex h-[52px] flex-[1_1_140px] items-center justify-center rounded-xl bg-primary font-hand text-[21px] font-bold text-on-primary shadow-sticker focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-45"
             >
               저장·공유
             </button>
@@ -573,14 +575,14 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
                   </li>
                 ))}
               </ul>
-              {/* REQ-TREE-006/AC-3: 나만 있으면 초대를 권한다. 초대 화면(SCR-004)은 2-6에서 연결한다 */}
+              {/* REQ-TREE-006/AC-3: 나만 있으면 초대를 권한다. "친구 초대하기"는 SCR-004를 연다 */}
               {online.length === 1 && (
                 <div className="flex max-w-[180px] flex-col gap-2 border-t border-dashed border-line pt-2">
                   <p className="text-body-sm">아직 혼자예요. 친구를 불러 볼까요?</p>
                   <button
                     type="button"
-                    disabled
-                    className="flex h-11 items-center justify-center rounded-lg border-[1.5px] border-ink bg-surface text-[14px] font-semibold disabled:cursor-not-allowed disabled:opacity-45"
+                    onClick={() => setSheet("share")}
+                    className="flex h-11 items-center justify-center rounded-lg border-[1.5px] border-ink bg-surface text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-ink"
                   >
                     친구 초대하기
                   </button>
@@ -721,7 +723,7 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
       </main>
 
       <Sheet
-        open={sheet === "message"}
+        open={sheet === "message"} toast={toast}
         title={editing ? "메시지 수정" : `${ORNAMENT_LABEL[picked]} 달기`}
         onClose={() => {
           setSheet(null);
@@ -773,7 +775,7 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
         </form>
       </Sheet>
 
-      <Sheet open={sheet === "delete"} title="이 장식을 지울까요?" onClose={() => setSheet(null)}>
+      <Sheet open={sheet === "delete"} toast={toast} title="이 장식을 지울까요?" onClose={() => setSheet(null)}>
         <button type="button" className={BTN_PRIMARY} onClick={() => sel && remove(sel.id)}>
           지우기
         </button>
@@ -782,13 +784,13 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
         </button>
       </Sheet>
 
-      <Sheet open={sheet === "menu"} title="메뉴" onClose={() => setSheet(null)}>
+      <Sheet open={sheet === "menu"} toast={toast} title="메뉴" onClose={() => setSheet(null)}>
         <button type="button" className={BTN_SECONDARY} onClick={openReentry}>
           내 재입장 링크
         </button>
       </Sheet>
 
-      <Sheet open={sheet === "reentry"} title="내 재입장 링크" onClose={() => setSheet(null)}>
+      <Sheet open={sheet === "reentry"} toast={toast} title="내 재입장 링크" onClose={() => setSheet(null)}>
         <p className="text-body-md">이 링크는 나만 쓰는 링크예요. 다른 기기에서 나로 들어올 때 쓰고, 단톡방에는 올리지 마세요.</p>
         {confirmRegen ? (
           <>
@@ -819,7 +821,23 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
         )}
       </Sheet>
 
-      <Sheet open={sheet === "hidden"} title={`숨긴 장식 ${hiddenOrns.length}개`} onClose={() => setSheet(null)}>
+      {/* SCR-004는 열 때 마운트한다(열 때마다 이미지를 새로 만들고 상태를 처음부터 시작) */}
+      {sheet === "share" && (
+        <ShareSheet
+          onClose={() => setSheet(null)}
+          code={code}
+          canvasRef={canvasRef}
+          ornaments={visible
+            .filter((o) => !o.id.startsWith("tmp-"))
+            .map((o) => ({ id: o.id, x: o.x, y: o.y, tilt: tilt(o.key ?? o.id) }))}
+          lights={lights}
+          hiddenCount={hiddenOrns.length}
+          notify={(text, error = false) => setToast({ text, error })}
+          toast={toast}
+        />
+      )}
+
+      <Sheet open={sheet === "hidden"} toast={toast} title={`숨긴 장식 ${hiddenOrns.length}개`} onClose={() => setSheet(null)}>
         <ul className="flex flex-col gap-2">
           {hiddenOrns.map((o) => (
             <li key={o.id} className="flex items-center gap-3">
@@ -833,12 +851,8 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
         </ul>
       </Sheet>
 
-      <p
-        role="status"
-        className={`pointer-events-none fixed inset-x-0 bottom-6 z-50 mx-auto w-fit max-w-[90vw] rounded-lg px-4 py-3 text-body-md shadow-panel transition-opacity ${toast ? "opacity-100" : "opacity-0"} ${toast?.error ? "bg-ink text-surface" : "bg-surface text-ink"}`}
-      >
-        {toast?.text ?? ""}
-      </p>
+      {/* 시트가 열려 있으면 토스트는 시트 안에서 보인다(Sheet toast) */}
+      <Toast toast={sheet ? null : toast} />
     </>
   );
 }

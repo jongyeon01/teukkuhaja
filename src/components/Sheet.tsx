@@ -10,11 +10,15 @@ export function Sheet({
   onClose,
   title,
   children,
+  toast,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
+  // 시트가 열린 동안의 안내 토스트. showModal()로 연 대화상자는 최상위 층(top layer)이라 페이지의 토스트는
+  // z-index와 관계없이 그 아래에 깔리고(390px에서 elementFromPoint로 확인) 바깥 영역은 inert가 된다. 그래서 대화상자 안에 그린다
+  toast?: { text: string; error: boolean } | null;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   // close 이벤트는 비동기로 온다. 코드가 닫은 경우(다른 시트로 바뀜)까지 onClose를 부르면 새로 연 시트를 닫아 버린다(E2E로 재현)
@@ -59,6 +63,8 @@ export function Sheet({
         </div>
         {children}
       </div>
+      {/* 시트 안에서는 화면 위쪽에 띄운다. 아래에 두면 하단 시트의 주요 버튼을 가린다(390px 캡처로 확인) */}
+      <Toast toast={open ? toast : null} top />
     </dialog>
   );
 }
@@ -68,3 +74,15 @@ export const BTN_PRIMARY =
   "flex h-14 w-full items-center justify-center rounded-xl bg-primary font-hand text-button text-on-primary shadow-sticker focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-45";
 export const BTN_SECONDARY =
   "flex h-[52px] w-full items-center justify-center rounded-lg border-[1.5px] border-ink bg-surface text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-45";
+
+// 화면 아래 토스트(DESIGN.md: 오류는 Ink 바탕 + 흰 글자). 내용이 바뀔 때 읽히도록 비어 있어도 항상 렌더링한다
+export function Toast({ toast, top = false }: { toast?: { text: string; error: boolean } | null; top?: boolean }) {
+  return (
+    <p
+      role="status"
+      className={`pointer-events-none fixed inset-x-0 z-50 ${top ? "top-6" : "bottom-6"} mx-auto w-fit max-w-[90vw] rounded-lg px-4 py-3 text-body-md shadow-panel transition-opacity ${toast ? "opacity-100" : "opacity-0"} ${toast?.error ? "bg-ink text-surface" : "bg-surface text-ink"}`}
+    >
+      {toast?.text ?? ""}
+    </p>
+  );
+}
