@@ -7,7 +7,7 @@ const GOLD = "#F2B826";
 const BLUE = "#6FB7E8";
 const PINK = "#F29BB8";
 
-const LABEL: Record<OrnamentKind, string> = {
+export const ORNAMENT_LABEL: Record<OrnamentKind, string> = {
   ball: "방울", star: "별", bell: "종", cane: "사탕 지팡이", gift: "선물 상자", sock: "양말",
 };
 
@@ -64,7 +64,7 @@ function Shape({ kind }: { kind: OrnamentKind }) {
 
 export function Ornament({ kind, size = 40 }: { kind: OrnamentKind; size?: number }) {
   return (
-    <svg viewBox="0 0 40 40" width={size} height={size} role="img" aria-label={LABEL[kind]} className="block sticker-cut-2">
+    <svg viewBox="0 0 40 40" width={size} height={size} role="img" aria-label={ORNAMENT_LABEL[kind]} className="block sticker-cut-2">
       <Shape kind={kind} />
     </svg>
   );

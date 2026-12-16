@@ -1,7 +1,7 @@
 -- 입장 RPC(PRD-API명세): 글자 수·금칙어 판정, get_room_gate, create_room, join_room,
 -- claim_reentry, 재입장 토큰, 빈도 제한, 시즌 종료, 실행 권한.
 begin;
-select plan(46);
+select plan(48);
 
 create function pg_temp.as_user(p_id text) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -72,6 +72,9 @@ select is((select v->>'already_member' from r where k = 'p2'), 'false', 'join: �
 select isnt((select v->>'reentry_token' from r where k = 'p2'), null, 'join: 신규면 토큰 반환');
 select is(public.join_room((select v->>'room_code' from r where k = 'room'), '다른이름', false)->>'participant_id',
   (select v->>'participant_id' from r where k = 'p2'), 'join: 기존 참여자는 입력 무시·같은 참여자 (BR-002)');
+-- 트리 화면(SCR-003)이 자기 participant_id를 얻는 방법이 이 호출이다: 기존 참여자 분기가 연령·빈도 검사보다 앞서야 한다
+select is(public.join_room((select v->>'room_code' from r where k = 'room'), '', false)->>'participant_id',
+  (select v->>'participant_id' from r where k = 'p2'), 'join: 기존 참여자는 빈 닉네임·연령 미확인이어도 participant_id 반환');
 select is(public.get_room_gate((select v->>'room_code' from r where k = 'room'))->>'is_member', 'true', 'gate: 참여자면 is_member');
 
 -- 정원 5명(BR-001)
@@ -127,6 +130,8 @@ select is(public.get_room_gate((select v->>'room_code' from r where k = 'room'))
 reset role;
 select is((select count(*)::int from public.participants p join public.rooms rm on rm.id = p.room_id
            where rm.code = (select v->>'room_code' from r where k = 'room')), 5, '재입장 후에도 참여자 5명');
+select is((select sum(count)::int from public.rate_limit_counters
+           where user_id = 'a0000000-0000-0000-0000-000000000002' and action = 'join'), 1, '기존 참여자 join 재호출은 빈도 카운터를 쓰지 않는다');
 
 select * from finish();
 rollback;

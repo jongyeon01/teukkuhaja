@@ -41,7 +41,7 @@ export function TreeArt({ lit = true, className = "" }: { lit?: boolean; classNa
         strokeLinecap="round"
         fill="none"
       />
-      <g filter={lit ? "url(#tree-glow)" : undefined}>
+      <g className="tree-bulbs" filter={lit ? "url(#tree-glow)" : undefined}>
         {BULBS.map(([cx, cy, c]) => (
           <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="5.5" fill={lit ? LIT[c] : OFF} />
         ))}
