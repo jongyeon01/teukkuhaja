@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EntryForm } from "@/components/EntryForm";
 import { PrimaryLink } from "@/components/PrimaryLink";
 import { TreeArt } from "@/components/TreeArt";
 import { seasonPhase, useSeasonPhase } from "@/lib/season";
@@ -11,19 +12,40 @@ type Gate = {
   remaining_seats: number | null;
   is_member: boolean;
 };
-type View = "loading" | "error" | "ended" | "full" | "not_found" | "enter";
+type View = "loading" | "error" | "ended" | "full" | "not_found" | "join" | "member";
 
 function toView(g: Gate): View {
   if (g.status === "season_ended") return "ended";
-  if (g.is_member || g.status === "open") return "enter";
+  if (g.is_member) return "member";
+  if (g.status === "open") return "join";
   return g.status;
 }
 
-// SCR-005. 방 내용은 받지 않는다: get_room_gate는 상태·남은 자리·참여 여부만 돌려준다(BR-003).
+// 재입장 토큰(#k=)을 읽고 곧바로 주소에서 지운다(REQ-ENTRY-007/AC-5·AC-6, 분석 도구·기록에 남기지 않기 위해).
+function takeReentryToken(): string | null {
+  const k = new URLSearchParams(window.location.hash.slice(1)).get("k");
+  if (k) history.replaceState(history.state, "", window.location.pathname + window.location.search);
+  return k;
+}
+
+// /t/[code] 화면 결정(PRD 06): 시즌 종료 → 재입장 토큰 → get_room_gate 결과.
+// 방 내용은 받지 않는다: get_room_gate는 상태·남은 자리·참여 여부만 돌려준다(BR-003).
 export function RoomGate({ code }: { code: string }) {
   const phase = useSeasonPhase();
   const [view, setView] = useState<View>("loading");
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const onHash = () => {
+      const k = takeReentryToken();
+      if (k) setToken(k);
+    };
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   useEffect(() => {
     // REQ-GATE-002: 시즌 종료 후에는 게이트 조회를 하지 않는다. phase는 하이드레이션 첫 렌더에서
@@ -32,7 +54,9 @@ export function RoomGate({ code }: { code: string }) {
     let cancelled = false;
     supabase.rpc("get_room_gate", { p_code: code }).then(({ data, error }) => {
       if (cancelled) return;
-      setView(error || !data ? "error" : toView(data as Gate));
+      if (error || !data) return setView("error");
+      setRemaining((data as Gate).remaining_seats);
+      setView(toView(data as Gate));
     });
     return () => {
       cancelled = true;
@@ -41,6 +65,18 @@ export function RoomGate({ code }: { code: string }) {
   }, [code, attempt]);
 
   const shown: View = phase === "ended" ? "ended" : view;
+  const entered = () => {
+    setToken(null);
+    setView("loading");
+    setAttempt((n) => n + 1);
+  };
+
+  if (shown !== "ended" && token) {
+    return <EntryForm key={token} mode="reentry" code={code} token={token} onEntered={entered} />;
+  }
+  if (shown === "join") {
+    return <EntryForm mode="join" code={code} remaining={remaining} onEntered={entered} onFull={() => setView("full")} />;
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col gap-4 px-6 pb-8">
@@ -68,8 +104,8 @@ export function RoomGate({ code }: { code: string }) {
             트리 정보를 불러오지 못했어요.
           </p>
         )}
-        {/* 2-3(SCR-002 입장)·2-4(SCR-003 꾸미기)에서 이 자리를 교체한다 */}
-        {shown === "enter" && <p className="text-body-md text-ink-soft">입장 화면 준비 중</p>}
+        {/* 2-4(SCR-003 꾸미기)에서 이 자리를 트리 화면으로 교체한다 */}
+        {shown === "member" && <p className="text-body-md text-ink-soft">트리 화면 준비 중</p>}
       </div>
       {(shown === "full" || shown === "not_found") && <PrimaryLink href="/new">새 트리 만들기</PrimaryLink>}
       {shown === "error" && (
