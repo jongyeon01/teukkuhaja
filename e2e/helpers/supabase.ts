@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 // 로컬 Supabase(`npx supabase start`) 값을 실행 중인 스택에서 읽는다. 스택을 다시 만들면 키가 바뀔 수 있고,
 // 공개 저장소에 sb_secret_ 형식 문자열을 두지 않기 위해서다.
@@ -19,19 +19,29 @@ async function anonClient() {
   return { client: c, userId: data.user.id };
 }
 
-export type SeededRoom = { code: string; nicknames: string[]; tokens: string[]; cleanup: () => Promise<void> };
+// clients[i]는 참여자 i로 로그인한 클라이언트(다른 참여자의 장식·조명 조작 재현용)
+export type SeededRoom = {
+  code: string;
+  nicknames: string[];
+  tokens: string[];
+  clients: SupabaseClient[];
+  cleanup: () => Promise<void>;
+};
 
 // 참여자 n명인 방을 만든다. 닉네임은 응답 검사(TC-GATE-001-01)에 쓰도록 고유한 값으로 만든다.
 export async function seedRoom(n: number, names: string[] = []): Promise<SeededRoom> {
-  const tag = Math.random().toString(36).slice(2, 6);
+  // 숫자만 쓴다: 영문이 섞이면 "sx"·"c8" 같은 금칙어가 우연히 생겨 ERR-JOIN-003으로 시드가 실패한다(E2E 간헐 실패로 확인)
+  const tag = String(Math.random()).slice(2, 6);
   const nicknames = Array.from({ length: n }, (_, i) => names[i] ?? `e2e${tag}${i}`);
   const tokens: string[] = [];
   const userIds: string[] = [];
+  const clients: SupabaseClient[] = [];
   let code = "";
   try {
     for (const [i, nickname] of nicknames.entries()) {
       const { client, userId } = await anonClient();
       userIds.push(userId);
+      clients.push(client);
       const { data, error } =
         i === 0
           ? await client.rpc("create_room", { p_nickname: nickname, p_age_confirmed: true })
@@ -44,7 +54,7 @@ export async function seedRoom(n: number, names: string[] = []): Promise<SeededR
     await cleanup(code, userIds);
     throw e;
   }
-  return { code, nicknames, tokens, cleanup: () => cleanup(code, userIds) };
+  return { code, nicknames, tokens, clients, cleanup: () => cleanup(code, userIds) };
 }
 
 async function cleanup(code: string, userIds: string[]) {
@@ -83,4 +93,42 @@ export async function cleanupUsers(userIds: (string | null)[]) {
   const roomIds = [...new Set((data ?? []).map((r) => r.room_id))];
   if (roomIds.length) await admin.from("rooms").delete().in("id", roomIds);
   for (const id of ids) await admin.auth.admin.deleteUser(id);
+}
+
+// 서버에 저장된 방 상태(화면 표시와 비교용)
+export async function roomState(code: string) {
+  const { data: room } = await admin.from("rooms").select("id, lights_on").eq("code", code).single();
+  const { data: ornaments } = await admin.from("ornaments").select("*").eq("room_id", room!.id).order("created_at");
+  const { data: people } = await admin
+    .from("participants")
+    .select("id, nickname, first_ornament_at")
+    .eq("room_id", room!.id)
+    .order("created_at");
+  return { lights: room!.lights_on as boolean, ornaments: ornaments ?? [], participants: people ?? [] };
+}
+
+// 다른 기기에서 지운 상황 재현
+export async function deleteOrnamentAsAdmin(id: string) {
+  await admin.from("ornaments").delete().eq("id", id);
+}
+
+// 브라우저 세션으로 RPC를 직접 부른다(화면 검증을 우회한 호출, 빈도 한도 채우기). 응답은 PostgREST 그대로
+export async function rpcAsBrowser(page: import("@playwright/test").Page, fn: string, args: object, times = 1) {
+  return page.evaluate(
+    async ({ url, key, fn, args, times }) => {
+      const k = Object.keys(localStorage).find((x) => x.startsWith("sb-") && x.endsWith("-auth-token"))!;
+      const token = JSON.parse(localStorage.getItem(k)!).access_token;
+      const out: { status: number; body: { message?: string } | null }[] = [];
+      for (let i = 0; i < times; i++) {
+        const r = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+          method: "POST",
+          headers: { apikey: key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify(args),
+        });
+        out.push({ status: r.status, body: await r.json().catch(() => null) });
+      }
+      return out;
+    },
+    { url: URL, key: PUBLISHABLE_KEY, fn, args, times },
+  );
 }

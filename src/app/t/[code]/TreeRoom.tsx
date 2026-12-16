@@ -31,6 +31,8 @@ const DRAG_PX = 6;
 // 서버 쪽에서 화면을 떠나야 하는 오류: 세션 해제(BR-016) → 참여 화면, 시즌 종료 → SCR-005
 const LEAVE = new Set(["ERR-AUTH-002", "ERR-ROOM-003"]);
 
+// 이 브라우저에서 트리 화면이 열린 적이 있다는 표시. 나중에 참여자가 아니게 되면 해제 안내에 쓴다(RoomGate)
+export const memberKey = (code: string) => `tk:member:${code}`;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const toOrn = (r: Orn): Orn => ({ id: r.id, participant_id: r.participant_id, kind: r.kind, x: r.x, y: r.y, message: r.message });
 
@@ -109,6 +111,7 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
         setHidden(t.hidden);
         setLights(t.lights);
         setStatus("ready");
+        localStorage.setItem(memberKey(code), "1");
       },
       (e) => {
         if (cancelled) return;
@@ -451,7 +454,12 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
         </aside>
 
         <section aria-label="트리" className="relative flex min-w-0 flex-[999_1_480px] items-center justify-center px-1 pt-1 pb-4">
-          <div ref={canvasRef} className="relative aspect-[4/5] w-[min(100%,540px)]">
+          {/* Esc로 장식 메모를 닫는다. 포커스는 메모가 아니라 방금 누른 마커에 있으므로 트리 영역에서 받는다 */}
+          <div
+            ref={canvasRef}
+            onKeyDown={(e) => e.key === "Escape" && (setSelected(null), setMoving(null))}
+            className="relative aspect-[4/5] w-[min(100%,540px)]"
+          >
             <TreeArt lit={lights} />
             <button
               type="button"
@@ -503,7 +511,6 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
               <div
                 role="group"
                 aria-label="장식 메모"
-                onKeyDown={(e) => e.key === "Escape" && setSelected(null)}
                 style={{
                   left: `${Math.min(0.8, Math.max(0.2, sel.x)) * 100}%`,
                   top: `${sel.y * 100}%`,
@@ -511,7 +518,7 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
                 }}
                 className="absolute z-10 flex w-[184px] -rotate-2 flex-col gap-1.5 bg-note px-4 pt-3 pb-2 shadow-note"
               >
-                {sel.message && <p className="font-hand text-note">{sel.message}</p>}
+                {sel.message && <p className="font-hand text-[22px] leading-[1.15] font-bold text-ink">{sel.message}</p>}
                 <p className="text-caption">{tree.names.get(sel.participant_id)}</p>
                 <div className="flex flex-wrap gap-x-3 border-t border-dashed border-ink/30 pt-1 text-body-sm font-semibold">
                   {sel.participant_id === me ? (
