@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { browserUserId, cleanupUsers, joinAs, participants, seedRoom } from "./helpers/supabase";
+import { treeReady } from "./helpers/tree";
 
 const COPY = {
   len: "닉네임은 1~10자로 정해 주세요.",
@@ -15,8 +16,8 @@ const COPY = {
   sameBrowser: "다음에도 이 브라우저로 열면 바로 들어와요.",
   already: "이미 참여했나요?",
 };
-const MEMBER = "트리 화면 준비 중"; // 2-4에서 SCR-003으로 교체되는 자리표시
-const tag = () => Math.random().toString(36).slice(2, 6);
+// 숫자만 쓴다(helpers/supabase.ts seedRoom 주석: 영문 조합은 금칙어가 우연히 생긴다)
+const tag = () => String(Math.random()).slice(2, 6);
 
 // 각 테스트가 만든 브라우저 익명 사용자·방을 지운다
 const created: (string | null)[] = [];
@@ -202,7 +203,7 @@ test("TC-ENTRY-005-01·006-01 초대 링크 참여: 안내 2종, 제출 전 방 
     await nick(page).fill(`참${tag()}`);
     await over(page).check();
     await submit(page, "참여하기").click();
-    await expect(page.getByText(MEMBER)).toBeVisible();
+    await expect(treeReady(page)).toBeVisible();
     expect(await participants(room.code)).toHaveLength(2);
   } finally {
     await room.cleanup();
@@ -247,7 +248,7 @@ test("TC-ENTRY-005-03 4명 방에 2명 동시 제출 → 1명만 성공", async 
     const results = await Promise.all(
       pages.map((p) =>
         Promise.race([
-          p.getByText(MEMBER).waitFor().then(() => "joined"),
+          treeReady(p).waitFor().then(() => "joined"),
           p.getByRole("heading", { name: "이 트리는 자리가 다 찼어요" }).waitFor().then(() => "full"),
         ]),
       ),
@@ -307,7 +308,7 @@ test("TC-ENTRY-007-01·004·005 재입장: 5명 방에서도 같은 참여자로
     expect(page.url()).not.toContain("#k=");
     expect(page.url()).not.toContain(room.tokens[1]);
     await submit(page, "나로 들어가기").click();
-    await expect(page.getByText(MEMBER)).toBeVisible();
+    await expect(treeReady(page)).toBeVisible();
     expect(await participants(room.code)).toHaveLength(5);
   } finally {
     await room.cleanup();
@@ -332,7 +333,7 @@ test("TC-ENTRY-007-03·006 같은 탭 해시 변경 → 토큰 제거 후 재입
     await nick(page).fill(`탭${tag()}`);
     await over(page).check();
     await submit(page, "참여하기").click();
-    await expect(page.getByText(MEMBER)).toBeVisible();
+    await expect(treeReady(page)).toBeVisible();
 
     await page.evaluate((t) => {
       location.hash = `k=${t}`;
