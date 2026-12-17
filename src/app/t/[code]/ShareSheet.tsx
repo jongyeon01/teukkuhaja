@@ -21,6 +21,8 @@ type Props = {
   lights: boolean;
   hiddenCount: number;
   notify: (text: string, error?: boolean) => void;
+  // 저장·공유 성공(설문 BR-017 ②)
+  onResult: () => void;
   toast: { text: string; error: boolean } | null;
 };
 
@@ -31,7 +33,7 @@ function record(code: string, kind: "image_saved" | "result_shared") {
 }
 
 // SCR-004 저장·공유(SCR-003 위 바텀시트). 원본 시안 docs/design/canvas/Share.dc.html
-export function ShareSheet({ onClose, code, canvasRef, ornaments, lights, hiddenCount, notify, toast }: Props) {
+export function ShareSheet({ onClose, code, canvasRef, ornaments, lights, hiddenCount, notify, onResult, toast }: Props) {
   const linkRef = useRef<HTMLParagraphElement>(null);
   const [png, setPng] = useState<{ blob: Blob; url: string } | null>(null);
   // 마지막으로 만든(또는 실패한) 화면 상태. 지금 상태와 다르면 만드는 중이다
@@ -119,6 +121,7 @@ export function ShareSheet({ onClose, code, canvasRef, ornaments, lights, hidden
       // REQ-SHARE-003/AC-4: 다운로드 대신 이미지를 띄우고 길게 눌러 저장하게 한다. 띄운 시점을 저장으로 기록한다
       setInAppImage(true);
       record(code, "image_saved");
+      onResult();
       return;
     }
     const a = document.createElement("a");
@@ -127,6 +130,7 @@ export function ShareSheet({ onClose, code, canvasRef, ornaments, lights, hidden
     a.click();
     notify("이미지를 저장했어요");
     record(code, "image_saved");
+    onResult();
   }
 
   async function shareResult() {
@@ -135,7 +139,9 @@ export function ShareSheet({ onClose, code, canvasRef, ornaments, lights, hidden
     const withFile = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
     // REQ-SHARE-004: 파일 공유가 안 되면 결과 문구와 방 링크를 보낸다. 완료됐을 때만 기록한다
     const done = await share(withFile ? { files: [file], text: RESULT_TEXT } : { text: RESULT_TEXT, url: inviteUrl });
-    if (done) record(code, "result_shared");
+    if (!done) return;
+    record(code, "result_shared");
+    onResult();
   }
 
   const imageReady = !!png && !buildFailed;

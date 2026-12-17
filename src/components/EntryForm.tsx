@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { Turnstile } from "@/components/Turnstile";
 import { checkBanned } from "@/lib/banned";
+import { track } from "@/lib/analytics";
 import { ERROR_COPY, authErrorCode, rpcErrorCode } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { graphemeLength, trimText } from "@/lib/text";
@@ -115,6 +116,8 @@ export function EntryForm({ mode, code, remaining, token, onEntered, onFull, not
       // REQ-TREE-001/AC-4: 새로 참여해 토큰을 받은 첫 진입에만 트리 화면이 재입장 링크 패널을 연다.
       // 이미 참여자였던 join(already_member)은 토큰이 null이라 표시하지 않는다
       if (res.data.reentry_token) sessionStorage.setItem(`tk:first:${roomCode}`, "1");
+      // EVT-ROOM-001. 트리 화면(/t/…)에서는 GA4를 보내지 않으므로 참여(EVT-ROOM-002)는 세지 않는다(src/lib/analytics.ts)
+      if (mode === "create") track("room_created");
       onEntered(roomCode);
     } finally {
       setBusy(false);
@@ -136,7 +139,8 @@ export function EntryForm({ mode, code, remaining, token, onEntered, onFull, not
 
   return (
     <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col px-6 pt-1">
-      <form onSubmit={submit} noValidate className="flex flex-1 flex-col gap-6" aria-busy={busy}>
+      {/* REQ-MEAS-003 ③: 닉네임 입력을 Clarity 녹화에서 가린다 */}
+      <form onSubmit={submit} noValidate className="flex flex-1 flex-col gap-6" aria-busy={busy} data-clarity-mask="true">
         <div className="flex items-center justify-between gap-4">
           <h1 className="font-hand text-headline text-[clamp(30px,3vw,36px)]">{TITLE[mode]}</h1>
           {mode === "join" && remaining != null && (
@@ -242,7 +246,7 @@ export function EntryForm({ mode, code, remaining, token, onEntered, onFull, not
           />
         )}
 
-        <div className="sticky bottom-0 mt-auto flex flex-col gap-3 border-t-[1.5px] border-dashed border-line bg-paper pt-3.5 pb-6">
+        <div className="sticky bottom-[var(--consent-h,0px)] mt-auto flex flex-col gap-3 border-t-[1.5px] border-dashed border-line bg-paper pt-3.5 pb-6">
           {/* 내용이 바뀔 때 읽히도록 항상 렌더링한다(display:none이던 영역은 일부 스크린리더가 읽지 않음) */}
           <p role="alert" className="text-center text-body-md">
             {error ? ERROR_COPY[error] : ""}

@@ -11,6 +11,7 @@ import { ERROR_COPY, rpcErrorCode } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { graphemeLength, trimText } from "@/lib/text";
 import { ShareSheet } from "./ShareSheet";
+import { SurveyCard, rememberFirstPlaced } from "./SurveyCard";
 import { useRoomChannel } from "./useRoomChannel";
 
 type Orn = {
@@ -20,6 +21,8 @@ type Orn = {
   x: number;
   y: number;
   message: string | null;
+  // 설문 3분 조건(BR-017 ①)에 내 장식의 가장 이른 생성 시각을 쓴다
+  created_at?: string;
   // 낙관적으로 그린 임시 마커가 서버 행으로 바뀌어도 다시 마운트되지 않게(놓기 애니메이션 1회) 처음 키를 유지한다
   key?: string;
 };
@@ -31,7 +34,7 @@ const MSG_MAX = 100;
 const FRIEND = ["#F2B826", "#6FB7E8", "#F29BB8", "#8FD19E", "#C9A7F0"];
 // 이 시간 넘게 움직임이 없으면 커서를 흐리게 한다(REQ-TREE-006/AC-2)
 const CURSOR_IDLE_MS = 3000;
-const ORN_COLS = "id, participant_id, kind, x, y, message";
+const ORN_COLS = "id, participant_id, kind, x, y, message, created_at";
 // 서버 값(real)은 보낸 값과 소수 아래 자리가 조금 다르다. 내 임시 마커와 같은 장식인지 볼 때 이만큼은 같다고 본다
 const SAME_POS = 1e-4;
 const SUGGESTIONS = ["메리 크리스마스!", "올해도 고마웠어", "내년에도 같이 놀자", "보고 싶다!", "행복한 연말 보내"];
@@ -43,7 +46,15 @@ const LEAVE = new Set(["ERR-AUTH-002", "ERR-ROOM-003"]);
 // 이 브라우저에서 트리 화면이 열린 적이 있다는 표시. 나중에 참여자가 아니게 되면 해제 안내에 쓴다(RoomGate)
 export const memberKey = (code: string) => `tk:member:${code}`;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const toOrn = (r: Orn): Orn => ({ id: r.id, participant_id: r.participant_id, kind: r.kind, x: r.x, y: r.y, message: r.message });
+const toOrn = (r: Orn): Orn => ({
+  id: r.id,
+  participant_id: r.participant_id,
+  kind: r.kind,
+  x: r.x,
+  y: r.y,
+  message: r.message,
+  created_at: r.created_at,
+});
 
 // 기울기 컬럼이 없다. id에서 정해 모든 화면에서 같은 각도로 보이게 한다(DESIGN.md -14°~+12°)
 export function tilt(id: string) {
@@ -110,6 +121,8 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
   const [confirmRegen, setConfirmRegen] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const [toast, setToast] = useState<{ text: string; error: boolean } | null>(null);
+  // 이번 방문에서 이미지 저장·결과물 공유에 성공했는지(설문 BR-017 ②)
+  const [resultDone, setResultDone] = useState(false);
 
   // 서버 상태 전체를 화면에 반영한다. 이미 그린 장식의 key는 유지해(놓기 애니메이션 재생 방지) 아직 응답을 기다리는 임시 마커는 남긴다
   function applyTree(t: Tree) {
@@ -348,6 +361,7 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
         return fail(c);
       }
       upsertRow(r.data);
+      rememberFirstPlaced(code);
       setText("");
     } finally {
       setBusy(false);
@@ -480,9 +494,12 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
   }
 
   const memoAbove = sel ? sel.y > 0.3 : true;
+  const mine = orns.filter((o) => o.participant_id === me && o.created_at).map((o) => Date.parse(o.created_at!));
+  const myEarliest = mine.length ? Math.min(...mine) : null;
 
+  // REQ-MEAS-003 ③: 닉네임·메시지·재입장 링크가 있는 화면 전체(시트 포함)를 Clarity 녹화에서 가린다. 자식까지 가려진다
   return (
-    <>
+    <div data-clarity-mask="true" className="contents">
       {header}
       <SeasonNoticeBanner />
       {conn === "lost" && (
@@ -833,7 +850,16 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
           lights={lights}
           hiddenCount={hiddenOrns.length}
           notify={(text, error = false) => setToast({ text, error })}
+          onResult={() => setResultDone(true)}
           toast={toast}
+        />
+      )}
+
+      {status === "ready" && (
+        <SurveyCard
+          code={code}
+          myEarliest={myEarliest}
+          resultDone={resultDone}
         />
       )}
 
@@ -853,6 +879,6 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
 
       {/* 시트가 열려 있으면 토스트는 시트 안에서 보인다(Sheet toast) */}
       <Toast toast={sheet ? null : toast} />
-    </>
+    </div>
   );
 }

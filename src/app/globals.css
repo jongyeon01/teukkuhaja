@@ -111,6 +111,8 @@ body {
   /* 한글은 기본값이면 글자 단위로 줄바꿈해 "찼어/요"처럼 끊긴다(390px 캡처로 확인). 어절 단위로 끊는다 */
   word-break: keep-all;
   overflow-wrap: anywhere;
+  /* 분석 동의 배너(화면 아래 고정)가 보이는 동안 그 높이만큼 비운다(Consent가 --consent-h를 갱신) */
+  padding-bottom: var(--consent-h, 0px);
 }
 
 /* F-017(P1): 장식이 붙을 때 커지며 나타나고 조명 색은 부드럽게 바뀐다. 움직임 줄이기 설정이면 즉시 바뀐다(REQ-TREE-012) */

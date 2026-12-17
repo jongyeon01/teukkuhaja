@@ -176,3 +176,22 @@ export async function resultActions(code: string) {
   const { data } = await admin.from("result_actions").select("kind").eq("room_id", room!.id);
   return (data ?? []).map((r) => r.kind as string).sort();
 }
+
+// 출시 시각(설문 기간 시작, BR-013). 다른 테스트에 영향이 없도록 필요한 테스트 안에서만 잠깐 설정하고 null로 되돌린다
+export async function setLaunchedAt(at: Date | null) {
+  await admin.from("app_settings").update({ launched_at: at?.toISOString() ?? null }).eq("id", true);
+}
+
+// 장식 생성 시각을 과거로 옮긴다(설문 "첫 장식 3분 뒤" 재현)
+export async function backdateOrnaments(code: string, ms: number) {
+  const { data: room } = await admin.from("rooms").select("id").eq("code", code).single();
+  const { data } = await admin.from("ornaments").select("id, created_at").eq("room_id", room!.id);
+  for (const o of data ?? [])
+    await admin.from("ornaments").update({ created_at: new Date(Date.parse(o.created_at) - ms).toISOString() }).eq("id", o.id);
+}
+
+export async function surveyResponses(code: string) {
+  const { data: room } = await admin.from("rooms").select("id").eq("code", code).single();
+  const { data } = await admin.from("survey_responses").select("*").eq("room_id", room!.id);
+  return data ?? [];
+}
