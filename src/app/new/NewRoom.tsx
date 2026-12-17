@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { EntryForm } from "@/components/EntryForm";
+import { beforeNavigate } from "@/lib/analytics";
 import { useSeasonPhase } from "@/lib/season";
 
 export function NewRoom() {
@@ -15,5 +16,14 @@ export function NewRoom() {
   }, [ended, router]);
 
   if (ended) return null;
-  return <EntryForm mode="create" onEntered={(code) => router.push(`/t/${code}`)} />;
+  return (
+    <EntryForm
+      mode="create"
+      onEntered={(code) => {
+        // 트리 화면에서는 GA4를 끈다. 주소가 바뀌기 전에 꺼야 태그가 방 코드 주소를 먼저 보내지 않는다(src/lib/analytics.ts)
+        beforeNavigate(`/t/${code}`);
+        router.push(`/t/${code}`);
+      }}
+    />
+  );
 }
