@@ -29,7 +29,7 @@ test("TC-GATE-001-01·02 정원 마감: 안내만, 응답에 방 내용 없음, 
   }
 });
 
-test("TC-GATE-002-01 시즌 종료 후: 존재·비존재 코드 모두 종료 안내, 게이트 요청 0건", async ({ page }) => {
+test("TC-GATE-002-01·TC-PURGE-001-03 시즌 종료 후: 존재·비존재(일괄 삭제 뒤) 코드 모두 종료 안내, 게이트 요청 0건", async ({ page }) => {
   const room = await seedRoom(1);
   try {
     let gateRequests = 0;

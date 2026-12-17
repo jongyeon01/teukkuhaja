@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { browserUserId, cleanupUsers, joinChannel, outsider, roomState, seedRoom } from "./helpers/supabase";
-import { enter, live, marker, markers, newPage, tapTree } from "./helpers/tree";
+import { enter, live, marker, markers, newPage, onTop, tapTree } from "./helpers/tree";
 
 // REQ-TREE-005·006, REQ-MEAS-001/AC-2: 방 채널(room:{id})로 다른 참여자의 변화·접속·커서를 받는다.
 // 두 브라우저(A·B)를 같은 방 참여자로 열거나, Node 클라이언트(seedRoom의 clients)가 쓰기를 한다.
@@ -135,7 +135,7 @@ test("TC-TREE-005-01 다른 참여자의 변경 100회 반영 p95 1초 이내(�
   }
 });
 
-test("TC-TREE-005-02·03 끊기면 배너·쓰기 비활성, 끊긴 동안의 변경은 재연결 후 서버와 같아짐", async ({ page }) => {
+test("TC-TREE-005-02·03·TC-TREE-002-04 끊기면 배너·쓰기 비활성(놓기 요청 0건), 끊긴 동안의 변경은 재연결 후 서버와 같아짐", async ({ page }) => {
   const room = await seedRoom(2);
   try {
     const keep = (await room.clients[1].rpc("place_ornament", { p_code: room.code, p_kind: "ball", p_x: 0.4, p_y: 0.4, p_message: null })).data.id;
@@ -328,6 +328,36 @@ test("TC-MEAS-001-02 동시 접속 도달 시각은 두 번째 참여자 접속 
     expect((await roomState(room.code)).coPresenceAt).toBe(first);
   } finally {
     await closeAll([b, c]);
+    await room.cleanup();
+  }
+});
+
+test("390px 5명 접속: 접속자 카드가 트리 오른쪽 위(0.8, 0.4)를 덮지 않아 그 자리에 장식을 달 수 있다", async ({ page }) => {
+  const room = await seedRoom(5);
+  const others: Awaited<ReturnType<typeof joinChannel>>[] = [];
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await enter(page, room, 0);
+    await expect(live(page)).toBeVisible();
+    const { roomId, participants } = await roomState(room.code);
+    // 다른 4명은 Node 클라이언트로 같은 채널에 들어와 접속을 알린다(화면과 같은 presence 키 = 참여자 id)
+    for (let i = 1; i < 5; i++) {
+      const id = participants.find((p) => p.nickname === room.nicknames[i])!.id;
+      const c = room.clients[i];
+      await c.realtime.setAuth();
+      const ch = c.channel(`room:${roomId}`, { config: { private: true, presence: { key: id } } });
+      await new Promise<void>((resolve) => ch.subscribe((s) => s === "SUBSCRIBED" && resolve()));
+      await ch.track({});
+      others.push({ ch, status: "SUBSCRIBED", received: [], leave: () => c.removeChannel(ch) });
+    }
+    await expect(live(page).getByRole("listitem")).toHaveCount(5);
+    await page.keyboard.press("Escape");
+    await tapTree(page, 0.8, 0.4);
+    await page.getByRole("dialog").getByRole("button", { name: "달기" }).click();
+    await expect.poll(async () => (await roomState(room.code)).ornaments.length).toBe(1);
+    expect(await onTop(markers(page).first())).toBe(true);
+  } finally {
+    for (const o of others) await o.leave();
     await room.cleanup();
   }
 });

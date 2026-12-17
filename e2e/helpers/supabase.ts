@@ -195,3 +195,15 @@ export async function surveyResponses(code: string) {
   const { data } = await admin.from("survey_responses").select("*").eq("room_id", room!.id);
   return data ?? [];
 }
+
+// TC-ABUSE-002-01: captcha 토큰 없이 익명 로그인을 직접 호출한다. 거부 응답과 그 전후 사용자 수를 돌려준다
+export async function signupWithoutCaptcha() {
+  const count = async () => (await admin.auth.admin.listUsers({ perPage: 1000 })).data.users.length;
+  const before = await count();
+  const res = await closingFetch(`${URL}/auth/v1/signup`, {
+    method: "POST",
+    headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ data: {} }),
+  });
+  return { status: res.status, body: (await res.json()) as { error_code?: string }, before, after: await count() };
+}

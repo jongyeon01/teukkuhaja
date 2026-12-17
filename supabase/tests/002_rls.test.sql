@@ -41,7 +41,7 @@ select throws_ok('select age_confirmed_at from public.participants', '42501', nu
 select throws_ok('select first_ornament_at from public.participants', '42501', null, 'first_ornament_at 조회 거부');
 select throws_ok('select co_presence_at from public.rooms', '42501', null, 'co_presence_at 조회 거부');
 
--- 비밀·설문·판정·카운터 테이블은 누구도 조회 불가 (TC-MEAS-001-05)
+-- 비밀·설문·판정·카운터 테이블은 누구도 조회 불가 (TC-MEAS-001-05, TC-TREE-009-03: 토큰은 get_my_reentry_token으로 본인 것만)
 select throws_ok(format('select 1 from public.%I', t), '42501', null, t || ' 조회 거부')
 from unnest(array['participant_secrets','participant_sessions','result_actions',
   'survey_responses','survey_receipts','rate_limit_counters','banned_terms']) as t;

@@ -90,7 +90,7 @@ test("TC-ENTRY-001-04 금칙어 닉네임 → 서버 호출 없이 안내, 입�
   expect(reqs).toEqual([]);
 });
 
-test("TC-ENTRY-002-01·003-01·003-03 방 만들기: 세션 생성 후 RPC, 연령 확인 기록, 세션 있으면 위젯 없음", async ({ page }) => {
+test("TC-ENTRY-002-01·003-01·003-03·004-01 방 만들기: 세션 생성 후 RPC, 트리 화면과 재입장 안내, 연령 확인 기록, 세션 있으면 위젯 없음", async ({ page }) => {
   await open(page, "/new");
   // 테스트 사이트 키 위젯은 iframe 없이 응답 입력칸만 그린다(실측)
   await expect(page.locator("input[name='cf-turnstile-response']")).toBeAttached();
@@ -105,6 +105,7 @@ test("TC-ENTRY-002-01·003-01·003-03 방 만들기: 세션 생성 후 RPC, 연�
   await submit(page, "트리 만들기").click();
   await expect(page).toHaveURL(/\/t\/[1-9A-Za-z]{12}$/);
   expect(order).toEqual(["signup", "create_room"]);
+  await expect(page.getByRole("dialog", { name: "내 재입장 링크" })).toBeVisible();
   const code = page.url().split("/t/")[1];
   const rows = await participants(code);
   expect(rows).toHaveLength(1);
@@ -300,7 +301,7 @@ test("TC-ENTRY-005-05 참여 모드 빈도 초과·오프라인 → 입력 유�
   }
 });
 
-test("TC-ENTRY-007-01·004·005 재입장: 5명 방에서도 같은 참여자로, 수 불변, 주소에서 토큰 제거", async ({ page }) => {
+test("TC-ENTRY-007-01·04·05 재입장: 5명 방에서도 같은 참여자로, 수 불변, 주소에서 토큰 제거", async ({ page }) => {
   const room = await seedRoom(5);
   try {
     await open(page, `/t/${room.code}#k=${room.tokens[1]}`);
@@ -326,7 +327,7 @@ test("TC-ENTRY-007-02 잘못된 토큰 → 안내", async ({ page }) => {
   }
 });
 
-test("TC-ENTRY-007-03·006 같은 탭 해시 변경 → 토큰 제거 후 재입장, 다른 참여자면 안내", async ({ page }) => {
+test("TC-ENTRY-007-03·06 같은 탭 해시 변경 → 토큰 제거 후 재입장, 다른 참여자면 안내", async ({ page }) => {
   const room = await seedRoom(1);
   try {
     await open(page, `/t/${room.code}`);
