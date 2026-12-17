@@ -1,0 +1,5 @@
+# Cloudflare 정적 자산 응답 헤더. 워커를 거치지 않는 파일(/_next/static/*, public)에만 적용된다.
+# 문서 응답 헤더는 next.config.ts headers()가 붙인다(PRD 16 보안 헤더)
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000; includeSubDomains

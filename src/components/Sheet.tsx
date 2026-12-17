@@ -2,6 +2,39 @@
 
 import { useEffect, useRef } from "react";
 
+// 뒤로가기(하드웨어 백 포함)로 열린 시트를 닫는다(SCR-003·SCR-004 "뒤로가기/하드웨어 백").
+// 열린 시트가 하나라도 있으면 같은 주소의 기록을 하나만 쌓아 두고, 뒤로가기(popstate)가 오면 열린 시트를 모두 닫는다.
+// 시트를 바꾸는 경우(메뉴 → 재입장 링크)는 한 렌더에서 닫힘과 열림이 함께 일어난다. 그래서 기록 되돌리기는 마이크로태스크로
+// 미뤄 그때도 열린 시트가 없을 때만 한다. 같은 주소로 돌아가는 popstate는 vinext가 다시 불러오지 않는다(isSameAppRouteTarget)
+const openSheets = new Set<() => void>();
+let entryPushed = false;
+let pushedHref = "";
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    if (!entryPushed || !openSheets.size) return;
+    entryPushed = false;
+    for (const close of [...openSheets]) close();
+  });
+}
+function holdHistory(close: () => void) {
+  openSheets.add(close);
+  if (!entryPushed) {
+    entryPushed = true;
+    // 앱 라우터의 history.state를 그대로 넘기면 vinext가 내부 이동 기록으로 처리한다. 새 외부 기록으로 쌓는다
+    history.pushState(null, "");
+    pushedHref = location.href;
+  }
+  return () => {
+    openSheets.delete(close);
+    queueMicrotask(() => {
+      if (openSheets.size || !entryPushed) return;
+      entryPushed = false;
+      // 시트가 열린 채 다른 화면으로 옮겨 가며 닫힌 경우(해제 → 참여 화면 등)는 되돌리면 이전 화면으로 끌려간다
+      if (location.href === pushedHref) history.back();
+    });
+  };
+}
+
 // BottomSheet(PRD 14, DESIGN.md): 모바일은 화면 아래 붙은 시트, md 이상은 가운데 대화상자.
 // 네이티브 <dialog>의 showModal()이 Esc 닫기·포커스 가두기·배경 막을 처리한다.
 // open 속성이 아니라 showModal()로 열어야 모달이 된다. Esc는 React 밖에서 닫으므로 close 이벤트로 상태를 맞춘다.
@@ -32,6 +65,14 @@ export function Sheet({
       closingByCode.current = true;
       d.close();
     }
+  }, [open]);
+
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (open) return holdHistory(() => onCloseRef.current());
   }, [open]);
 
   return (

@@ -67,6 +67,27 @@ test("TC-MEAS-002-04 자세히 보기: GA·Clarity 각각 국외 이전 사항, 
   expect(urls).toEqual([]);
 });
 
+test("TC-MEAS-002-04b 390px 입장 화면에서 자세히 보기를 펼쳐도 제목·입력칸이 가려지지 않고, 접으면 제출 버튼이 다시 보인다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/new");
+  const submit = page.getByRole("button", { name: "트리 만들기" });
+  await expect(submit).toBeVisible();
+  // 배너 높이는 하이드레이션 뒤에 반영된다. 그 전에 재면 접힌 배너만큼 올라가기 전 위치를 잰다
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue("--consent-h"))).not.toBe("");
+  const before = (await submit.boundingBox())!.y;
+  const summary = banner(page).getByText("자세히 보기");
+  await summary.click();
+  await expect(banner(page).getByRole("table")).toBeVisible();
+  // ResizeObserver는 다음 그리기 직전에 돈다. 두 프레임 뒤에 잰다
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  // 펼친 배너는 페이지 위에 겹친다. 고정 제출 영역이 따라 올라가 제목·입력칸을 덮으면 안 된다
+  expect((await submit.boundingBox())!.y).toBe(before);
+  for (const el of [page.getByRole("heading", { level: 1 }), page.getByLabel("닉네임")]) expect(await onTop(el)).toBe(true);
+  await summary.click();
+  await expect(banner(page).getByRole("table")).toBeHidden();
+  expect(await onTop(submit)).toBe(true);
+});
+
 test("TC-MEAS-002-02 좋아요 → 도구 로드, 다른 화면에서 배너 없음", async ({ page }) => {
   const ga = await interceptAnalytics(page);
   const urls = toolRequests(page);

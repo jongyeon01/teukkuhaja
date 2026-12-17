@@ -572,12 +572,14 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
             <div
               role="group"
               aria-labelledby="who-title"
-              className="absolute top-1 right-3 z-20 flex flex-col gap-2 rounded-sm bg-surface px-3.5 pt-2.5 pb-3 shadow-panel"
+              // md 미만은 아바타만 가로로 놓는다. 이름 목록(세로)이면 5명일 때 카드가 트리 오른쪽 위를 덮어
+              // 그 자리 장식을 누를 수도, 새로 달 수도 없었다(390px에서 (0.8, 0.4) 확인). 이름은 스크린리더에 남긴다
+              className="absolute top-1 right-3 z-20 flex flex-col gap-2 rounded-sm bg-surface px-2.5 py-2 shadow-panel md:px-3.5 md:pt-2.5 md:pb-3"
             >
-              <span id="who-title" className="text-caption text-ink-soft">
+              <span id="who-title" className="text-caption text-ink-soft max-md:sr-only">
                 지금 함께 있는 친구
               </span>
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-row gap-1.5 md:flex-col md:gap-2">
                 {online.map((id) => (
                   <li key={id} className="inline-flex items-center gap-1.5 text-[14px] font-medium">
                     <span
@@ -587,8 +589,10 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
                     >
                       {[...(tree.names.get(id) ?? "")][0]}
                     </span>
-                    {tree.names.get(id)}
-                    {id === me && " (나)"}
+                    <span className="max-md:sr-only">
+                      {tree.names.get(id)}
+                      {id === me && " (나)"}
+                    </span>
                   </li>
                 ))}
               </ul>

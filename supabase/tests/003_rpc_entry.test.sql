@@ -42,7 +42,7 @@ select pg_temp.as_user(null);
 select throws_ok($$select public.create_room('민지', true)$$, 'P0001', 'ERR-AUTH-002', '세션 없음 거부');
 
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000001');
-select throws_ok($$select public.create_room('민지', false)$$, 'P0001', 'ERR-JOIN-004', '연령 미확인 거부 (TC-ENTRY-002)');
+select throws_ok($$select public.create_room('민지', false)$$, 'P0001', 'ERR-JOIN-004', '연령 미확인 거부 (TC-ENTRY-002-03)');
 select throws_ok($$select public.create_room('   ', true)$$, 'P0001', 'ERR-JOIN-001', '공백만 닉네임 거부');
 select throws_ok($$select public.create_room('가나다라마바사아자차카', true)$$, 'P0001', 'ERR-JOIN-001', '11자 닉네임 거부 (TC-ENTRY-001-02)');
 -- 보이지 않는 문자(BR-005 "보이는 글자"): 제로폭·한글 채움·방향 제어·단독 ZWJ만으로는 닉네임이 될 수 없다

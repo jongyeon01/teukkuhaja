@@ -28,7 +28,9 @@ export function Consent({ transfers }: { transfers: TransferRow[] }) {
     pageChanged(pathname);
   }, [pathname]);
 
-  // 배너 높이만큼 화면 아래를 비워 입장 제출 버튼·트리 도구 막대를 가리지 않는다(AC-1 "조작이 막히지 않는다")
+  // 배너 높이만큼 화면 아래를 비워 입장 제출 버튼·트리 도구 막대를 가리지 않는다(AC-1 "조작이 막히지 않는다").
+  // "자세히 보기"를 펼친 높이(최대 70vh)까지 비우면 입장 화면의 고정 제출 영역이 그만큼 올라가 제목·입력칸을 덮는다(2-7 캡처).
+  // 펼친 동안은 배너가 페이지 위에 겹치게 두고, 접힌 높이만 반영한다
   useEffect(() => {
     const el = ref.current;
     const root = document.documentElement;
@@ -36,7 +38,9 @@ export function Consent({ transfers }: { transfers: TransferRow[] }) {
       root.style.setProperty("--consent-h", "0px");
       return;
     }
-    const ro = new ResizeObserver(() => root.style.setProperty("--consent-h", `${el.offsetHeight}px`));
+    const ro = new ResizeObserver(() => {
+      if (!el.querySelector("details")?.open) root.style.setProperty("--consent-h", `${el.offsetHeight}px`);
+    });
     ro.observe(el);
     return () => {
       ro.disconnect();

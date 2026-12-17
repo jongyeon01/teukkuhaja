@@ -12,8 +12,13 @@ import { TRANSFERS } from "@/lib/privacy";
 export const metadata: Metadata = {
   title: "트꾸하자",
   description: "친구들과 함께 트리를 꾸며요. 링크 하나로 최대 5명, 가입 없이 바로",
-  // 방 주소(/t/방코드)가 다른 사이트나 분석 도구의 이전 페이지 주소로 실리지 않게 출처만 보낸다(PRD 16 Referrer-Policy, REQ-MEAS-003)
-  referrer: "strict-origin",
+  metadataBase: new URL("https://teukkuhaja.somaindev.workers.dev"),
+  // 링크 미리보기(REQ-OG-001). 루트 layout에 두어 /와 /t/[code]가 같은 고정 값을 쓴다. 방 내용은 넣지 않는다(BR-003)
+  openGraph: {
+    title: "트꾸하자 — 같이 트리 꾸미자 🎄",
+    description: "링크 하나로 친구들과 같은 크리스마스 트리를 함께 꾸며요",
+    images: [{ url: "/og.png", width: 1200, height: 630 }],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

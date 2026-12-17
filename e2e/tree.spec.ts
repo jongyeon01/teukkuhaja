@@ -213,10 +213,12 @@ test("TC-TREE-003-01b 끌기 대안: 메뉴 옮기기 후 탭", async ({ page })
   }
 });
 
-test("TC-TREE-003-02 본인 장식 지우기 → 화면·서버에서 제거, first_ornament_at 유지", async ({ page }) => {
+test("TC-TREE-003-02·TC-MEAS-001-01 본인 장식 지우기 → 화면·서버에서 제거, 다시 놓아도 first_ornament_at은 첫 시각", async ({ page }) => {
   const room = await seedRoom(1);
   try {
     const id = await place(room.clients[0], room.code, 0.5, 0.5);
+    const first = (await roomState(room.code)).participants[0].first_ornament_at;
+    expect(first).not.toBeNull();
     await enter(page, room);
     await marker(page, id).click();
     await memo(page).getByRole("button", { name: "지우기" }).click();
@@ -224,7 +226,9 @@ test("TC-TREE-003-02 본인 장식 지우기 → 화면·서버에서 제거, fi
     await expect(markers(page)).toHaveCount(0);
     const s = await roomState(room.code);
     expect(s.ornaments).toHaveLength(0);
-    expect(s.participants[0].first_ornament_at).not.toBeNull();
+    expect(s.participants[0].first_ornament_at).toBe(first);
+    await place(room.clients[0], room.code, 0.4, 0.4);
+    expect((await roomState(room.code)).participants[0].first_ornament_at).toBe(first);
   } finally {
     await room.cleanup();
   }
@@ -541,6 +545,43 @@ test("TC-TREE-011-02 시즌 종료 후 쓰기(ERR-ROOM-003) → 종료 안내", 
     await tapTree(page, 0.5, 0.45);
     await page.getByRole("dialog").getByRole("button", { name: "달기" }).click();
     await expect(page.getByRole("heading", { name: COPY.ended })).toBeVisible();
+  } finally {
+    await room.cleanup();
+  }
+});
+
+test("SCR-003 뒤로가기: 열린 시트만 닫히고, 닫은 뒤 뒤로가기는 이전 페이지로, 메시지 입력은 유지", async ({ page }) => {
+  const room = await seedRoom(1);
+  try {
+    await page.goto("/");
+    await enter(page, room);
+    const url = page.url();
+
+    // 메뉴 → 재입장 링크로 시트를 바꿔도 기록은 하나다. 뒤로가기 1번에 시트가 닫히고 트리에 남는다
+    await page.getByRole("button", { name: "메뉴" }).click();
+    await page.getByRole("dialog", { name: "메뉴" }).getByRole("button", { name: "내 재입장 링크" }).click();
+    await expect(page.getByRole("dialog", { name: "내 재입장 링크" })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(page.url()).toBe(url);
+    await expect(treeReady(page)).toBeVisible();
+
+    // 메시지를 쓰다 뒤로가기로 닫아도 다시 열면 남아 있다
+    await tapTree(page, 0.5, 0.5);
+    const field = page.getByRole("dialog").getByLabel("마음을 적어 주세요 (선택, 100자까지)");
+    await field.fill("쓰던 메시지");
+    await page.goBack();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(page.url()).toBe(url);
+    await tapTree(page, 0.5, 0.5);
+    await expect(field).toHaveValue("쓰던 메시지");
+
+    // 닫기 버튼으로 닫으면 쌓았던 기록을 되돌려, 다음 뒤로가기는 이전 페이지(랜딩)로 간다
+    await page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(page.url()).toBe(url);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
   } finally {
     await room.cleanup();
   }

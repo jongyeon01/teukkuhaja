@@ -25,9 +25,9 @@ reset role;
 select is((select to_jsonb(co_presence_at) from public.rooms), (select v from r where k = 'co1'), 'co_presence는 처음 값 유지');
 set local role authenticated;
 
--- 결과 행동은 종류별 최초 1회
-select lives_ok(format('select public.record_result_action(%L, %L) from generate_series(1, 2)', (select v->>'room_code' from r where k = 'room'), 'image_saved'),
-  'result_action 2회 호출');
+-- 결과 행동은 종류별 최초 1회 (TC-MEAS-001-03: 저장 3회 → 1행)
+select lives_ok(format('select public.record_result_action(%L, %L) from generate_series(1, 3)', (select v->>'room_code' from r where k = 'room'), 'image_saved'),
+  'result_action 3회 호출');
 select throws_ok(format('select public.record_result_action(%L, %L)', (select v->>'room_code' from r where k = 'room'), 'clicked'),
   'P0001', 'ERR-TREE-006', 'result_action: 잘못된 종류');
 reset role;
