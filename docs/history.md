@@ -1076,3 +1076,60 @@
   - PRD 03 H-02·H-03의 "참고" GA 이벤트에 2026-12-17 변경을 표시했다. PLAN H-03의 "GA4 EVT-SHARE-001·EVT-SHARE-004는 보조 관찰" 문구는 PLAN이라 고치지 않았다(사용자 승인 필요).
   - 실행 후 로컬 `auth.users`·`rooms` 0건, `launched_at` null.
   - 작업 중 Docker가 꺼져 있어 다시 켜고 `npx supabase start`했다.
+
+## 2026-12-17 — 구현 2-8 보안 헤더·P0 TC 대조·다듬기·OG (브랜치 `feat/hardening`)
+
+- **사용자 결정(2026-12-17):**
+  - CSP는 nonce 없이 `'unsafe-inline'` + 도메인 목록으로 한다.
+  - 다듬기 4개(배너 펼침, 뒤로가기로 시트 닫기, 390px 접속자 카드, OG 미리보기)를 이번에 넣는다.
+- **보안 헤더(PRD 16):**
+  - `next.config.ts` `headers()`로 모든 문서 응답에 CSP·HSTS(`max-age=31536000; includeSubDomains`)·Referrer-Policy(`strict-origin`)·nosniff를 붙인다. layout의 `metadata.referrer`(meta 태그)는 지우고 헤더 하나로 옮겼다.
+  - CSP 외부 출처는 공식 안내를 따랐다: GA 분석 전용(developers.google.com/tag-platform/security/guides/csp), Clarity(`*.clarity.ms`, `c.bing.com`), Turnstile(`challenges.cloudflare.com`, script·frame). Supabase는 `NEXT_PUBLIC_SUPABASE_URL`에서 https·wss를 만든다. 개발 모드만 `'unsafe-eval'`과 HMR `ws:`를 더한다.
+  - 정적 파일(`/_next/static/*`)은 워커를 거치지 않아(`runWorkerFirst`) `headers()`가 붙지 않는다. Cloudflare 정적 자산 `public/_headers`로 nosniff·HSTS를 붙였다(Workers 문서: `_headers`는 워커가 만든 응답에는 적용되지 않는다).
+  - 확인(빌드 결과 `vite preview`): `/`·`/t/ABCDEFGH`·`/privacy` 응답에 4종, 정적 JS에 nosniff·HSTS가 붙었다. 운영 `connect-src`에는 운영 Supabase https·wss가 들어갔다.
+  - **운영 빌드에서만 나온 위반:** E2E는 개발 서버에서 도는데, 개발 CSP에는 `'unsafe-eval'`·`ws:`가 더 있다. 그래서 운영 빌드를 로컬 Supabase 값(`process.env`로 덮어씀, Turnstile 테스트 사이트 키)으로 만들어 `vite preview`(포트 3001)에 `security.spec.ts`를 돌렸다. 글꼴 `data:font/woff…`가 `font-src 'self'`에 막혀 실패했다 — Vite가 작은 글꼴 파일을 CSS에 data: URL로 넣는다. `font-src 'self' data:`로 고친 뒤 4/4 통과. 확인 뒤 보통 env로 다시 빌드했고, 결과물에 로컬 주소가 0건이다.
+- **P0 TC 대조(PRD 21 "자동화 TC 통과" 실행 기록용):**
+  - PRD의 TC 112개(자동화 Y 106개)를 테스트 코드의 TC ID와 짝지었다. 묶음 표기(`TC-X-001-01·03`, `~`)를 펼쳐 센다. 처음에는 Y 14개가 ID로 연결되지 않았다.
+  - 이미 같은 내용을 검사하던 테스트는 제목에 ID만 붙였다: ENTRY-002-03(pgTAP), ENTRY-004-01(재입장 안내 확인 1줄 추가), ENTRY-007-04·05·06(제목의 `·004` 표기를 `·04`로), TREE-002-04(오프라인 테스트), TREE-009-03(pgTAP 비밀 테이블 조회 거부), PURGE-001-03(시즌 종료 게이트 — 삭제 뒤 코드는 없는 코드와 같다).
+  - 검사가 모자라 보강했다:
+    - MEAS-001-01: 지우고 다시 놓아도 `first_ornament_at`이 첫 시각 그대로인지 E2E에 추가했다(전에는 null 아님만 봤다).
+    - MEAS-001-03: pgTAP 저장 호출을 2회 → 3회로 바꿨다(결과 1행).
+    - ABUSE-001-01~03: 새 pgTAP `007_rate_limit.test.sql`. 보유 상한(20개) 때문에 놓기 1 + 옮기기 59로 60회, 61번째 ERR-RATE-001, 카운터 60, 다른 사용자는 성공, 창을 넘기면(기록을 이전 창으로 옮김) 다시 성공.
+    - ABUSE-002-01: captcha 토큰 없이 `/auth/v1/signup` → 400 `captcha_failed`, 사용자 수 그대로(E2E).
+  - 결과: Y 106개가 모두 테스트에 연결된다. 남은 4개는 PRD에서 수동(N)으로 정한 것이다 — TC-MEAS-003-02(Clarity 대시보드), TC-PURGE-001-02(일괄 삭제 리허설), TC-TREE-012-01(움직임 줄이기), TC-TREE-013-01(추천 칩). TC-OG-001-01은 N(P1)이었지만 자동화했다.
+  - 한계: ID가 연결됐다는 것은 그 테스트가 있다는 뜻이다. 기대 결과를 빠짐없이 검사하는지는 이번에 연결되지 않던 14개만 손으로 대조했다.
+
+| 영역 | TC 수 | 테스트 위치 |
+| --- | --- | --- |
+| ABUSE | 4 | `007_rate_limit.test.sql`, `security.spec.ts` |
+| ENTRY | 27 | `003_rpc_entry.test.sql`, `entry.spec.ts`, `text.test.ts` |
+| GATE | 5 | `gate.spec.ts` |
+| LAND | 3 | `landing.spec.ts` |
+| MEAS | 12 | `002_rls`·`005_rpc_measure.test.sql`, `measure`·`realtime`·`tree.spec.ts` |
+| OG | 1 | `security.spec.ts` |
+| PRIV | 2 | `measure.spec.ts` (PRIV-001-01은 2-7 손 대조) |
+| PURGE | 2 | `005_rpc_measure.test.sql`, `gate.spec.ts` |
+| SHARE | 11 | `share.spec.ts` |
+| TREE | 41 | `002_rls`·`004_rpc_tree`·`006_banned_terms.test.sql`, `banned.test.ts`, `realtime`·`share`·`survey`·`tree.spec.ts` |
+
+- **다듬기:**
+  - **동의 배너 펼침:** `--consent-h`를 접힌 높이로만 갱신한다. "자세히 보기"를 펼친 동안은 배너가 페이지 위에 겹치고, 입장 화면 고정 제출 영역이 올라가지 않는다. E2E TC-MEAS-002-04b(390px: 제출 버튼 위치 그대로, 제목·닉네임이 맨 위, 접으면 제출 버튼 보임). 수정 전 코드에서는 실패했다(제출 버튼 708 → 449px).
+  - **뒤로가기로 시트 닫기(SCR-003·004):** `Sheet.tsx` 한 곳. 시트가 하나라도 열리면 같은 주소 기록을 1개 쌓고, `popstate`에 열린 시트를 닫는다. 버튼·Esc·배경으로 닫으면 쌓은 기록을 `history.back()`으로 되돌린다. 시트 교체(메뉴 → 재입장 링크)는 마이크로태스크로 미뤄 기록 1개를 유지한다.
+    - `history.pushState(history.state)`로 쌓으면 vinext가 앱 내부 이동 기록으로 처리해 다르게 동작했다. `null`로 새 기록을 쌓는다. 같은 주소로 돌아가는 popstate는 vinext가 다시 불러오지 않는다(`node_modules/vinext/dist/server/app-browser-entry.js` `isSameAppRoutePopstateTarget`).
+    - 시트가 열린 채 다른 주소로 옮겨 가며 닫히면(해제 → 참여 화면 등) 되돌리지 않는다. 되돌리면 이전 화면으로 끌려간다.
+    - 메시지 입력은 TreeRoom 상태라 시트를 닫아도 남는다.
+    - E2E(tree.spec): 메뉴 → 재입장 링크 → 뒤로 1번에 닫힘·주소 그대로 / 메시지 입력 → 뒤로 → 다시 열면 유지 / 닫기 버튼 뒤 뒤로가기는 랜딩. 수정 전에는 실패했다.
+    - Android Chrome의 `<dialog>` 뒤로가기 닫기(CloseWatcher)와 겹치지 않는지는 4단계 실기기에서 본다.
+    - 닫을 때마다 `history.back()`이 vinext 스크롤 복원을 거친다. 375×667 운영 빌드에서 맨 아래로 내린 뒤 장식 달기·시트 닫기를 해도 `scrollY`가 그대로(324)인 것을 임시 테스트로 확인했다.
+  - **390px 접속자 카드:** `md` 미만에서는 제목과 이름을 화면에서 숨기고(스크린리더에는 남김) 아바타만 가로로 놓는다. E2E(realtime.spec): 390px에서 5명 접속 후 (0.8, 0.4)에 장식을 달 수 있고 그 장식이 맨 위에 있다. 수정 전에는 그 자리를 누를 수 없어 시간 초과로 실패했다.
+  - **OG 미리보기(REQ-OG-001, P1):** 루트 layout `metadataBase`(`https://teukkuhaja.somaindev.workers.dev`, PRD 19)와 `openGraph`(CPY-OG-001·002, `public/og.png` 1200×630). 이미지는 랜딩 화면을 시작 버튼만 숨겨 1회 캡처했다(생성 스크립트는 남기지 않음). E2E TC-OG-001-01: `/t/{code}` `<head>`에 og 3개, 닉네임·메시지 없음.
+- **문서:**
+  - PRD 16(v1.0.2) 보안 헤더 적용 값, PRD 19(v1.0.3)·21(v1.0.5) Google 태그 사용자 제공 데이터 끔 확인, PRD 02 TC-OG-001-01 자동화 표시. PRD 21의 "P0 자동화 TC 통과"는 수동 4개·운영 확인이 남아 체크하지 않았다.
+  - Google 태그 "사용자 제공 데이터 기능 허용"은 사용자가 Tag Manager(`GTM-KDJ255Z8`)에서 끈 뒤에도 gtag.js가 그대로였다. 작업공간 변경을 **게시**한 뒤 21:40에 `__ogt_1p_data_v2` `vtp_isEnabled:false`가 됐다. 태그 자체는 남는다.
+- **검증(직접 실행):**
+  - `npm test` 47/47, `npm run test:db` 151/151(새 파일 `007_rate_limit` 검사 6개 포함), `npx eslint src e2e` 0, `npm run build:vinext` 성공.
+  - `npm run test:e2e` 98/98 연속 3회(새 테스트 7개: 보안 헤더, CSP 위반 0건, OG, captcha 없는 로그인, 배너 펼침, 뒤로가기, 390px 접속자 카드).
+  - 다음 4개는 수정 전 코드(또는 CSP에서 Clarity 제거)로 돌려 실패하는 것을 확인했다: 배너 펼침, 뒤로가기, 접속자 카드, CSP 위반. 보안 헤더·OG·captcha 없는 로그인 테스트는 이 확인을 하지 않았다.
+  - 390·1280px 캡처: 390px 접속자 카드는 아바타 3개만 가로로 보이고, 1280px은 이름 목록 그대로다. 390px 입장 화면에서 배너를 펼쳐도 제목·닉네임 입력칸이 위에 그대로 보인다.
+  - 작업 중 접속자 카드 테스트가 수정 전 코드에서 시간 초과로 실패한 두 번, 시드한 익명 사용자 10명이 지워지지 않고 남았다(시간 초과 뒤 정리 단계가 끝나지 못한 것으로 추정). DB 테스트 `purge` 건수 검사가 이 때문에 실패해 알게 됐고, 로컬에서 지웠다. 임시 캡처·스크롤 확인 스크립트(정리 훅 없음)가 만든 브라우저 사용자 3명도 지웠다. 최종 로컬 `auth.users`·`rooms` 0건, `launched_at` null.
+- **남은 것:** 운영 배포 후 응답 헤더·CSP 위반 재확인, TC-MEAS-003-02(Clarity 녹화), Android 뒤로가기·카카오톡 인앱(OQ-008), PLAN H-03 GA 문구(사용자 승인 필요).
