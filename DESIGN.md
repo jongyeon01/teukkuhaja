@@ -28,6 +28,8 @@ colors:
   ornament-gold: "#F2B826"
   ornament-blue: "#6FB7E8"
   ornament-pink: "#F29BB8"
+  ornament-brown: "#B8763E"
+  ornament-purple: "#C9A7F0"
   friend-1: "#F2B826"
   friend-2: "#6FB7E8"
   friend-3: "#F29BB8"
@@ -236,6 +238,18 @@ components:
     backgroundColor: "{colors.ornament-blue}"
   ornament-sock:
     backgroundColor: "{colors.ornament-pink}"
+  ornament-snowman:
+    backgroundColor: "{colors.surface-sunken}"
+  ornament-cookie:
+    backgroundColor: "{colors.ornament-brown}"
+  ornament-hat:
+    backgroundColor: "{colors.ornament-red}"
+  ornament-holly:
+    backgroundColor: "{colors.tree-leaf}"
+  ornament-mitten:
+    backgroundColor: "{colors.ornament-purple}"
+  ornament-snowflake:
+    backgroundColor: "{colors.ornament-blue}"
   divider:
     backgroundColor: "{colors.line}"
   divider-soft:
@@ -334,7 +348,7 @@ components:
 
 ### 장식 카탈로그 (OQ-020)
 
-키는 `^[a-z0-9_]{1,32}$`(PRD-데이터모델). 서버 검증 목록과 같아야 한다. SVG 원본: `docs/design/canvas/Ornament.dc.html`(viewBox 0 0 40 40).
+키는 `^[a-z0-9_]{1,32}$`(PRD-데이터모델). 서버 검증 목록과 같아야 한다. SVG 원본: 처음 6종은 `docs/design/canvas/Ornament.dc.html`, 나머지 6종(2026-12-19 추가, 사용자 확정)은 `src/components/Ornament.tsx`(모두 viewBox 0 0 40 40). 흰 몸통·흰 털은 흰 칼선과 섞이지 않게 surface-sunken 또는 흰색 바탕에 line 테두리(1~1.2px)를 둔다.
 
 | 키 | 이름 | 색 |
 | --- | --- | --- |
@@ -344,6 +358,12 @@ components:
 | `cane` | 사탕 지팡이 | ornament-red(흰 줄무늬) |
 | `gift` | 선물 상자 | ornament-blue(금색 리본) |
 | `sock` | 양말 | ornament-pink(흰 목) |
+| `snowman` | 눈사람 | surface-sunken(line 테두리, 빨간 목도리) |
+| `cookie` | 진저브레드 | ornament-brown(흰 아이싱) |
+| `hat` | 산타 모자 | ornament-red(흰 털, line 테두리) |
+| `holly` | 호랑가시나무 | tree-leaf 잎 + ornament-red 열매 |
+| `mitten` | 벙어리장갑 | ornament-purple(흰 손목) |
+| `snowflake` | 눈꽃 | ornament-blue 선 |
 
 ## Do's and Don'ts
 
