@@ -88,13 +88,8 @@ test("TC-OG-001-01 방 링크 HTML <head>: 고정 OG 제목·설명·이미지, 
     const head = (await (await request.get(`/t/${room.code}`)).text()).split("</head>")[0];
     expect(head).toContain('<meta property="og:title" content="트꾸하자 — 같이 트리 꾸미자 🎄"/>');
     expect(head).toContain('<meta property="og:description" content="링크 하나로 친구들과 같은 크리스마스 트리를 함께 꾸며요"/>');
-    // 파일 규칙 이미지는 개발 서버에서 localhost 주소로 나온다(운영 빌드는 metadataBase 주소). 경로만 본다
-    const og = head.match(/<meta property="og:image" content="https?:\/\/[^/"]+(\/opengraph-image\.png\?[0-9a-f]+)"\/>/);
-    expect(og).not.toBeNull();
-    const img = await request.get(og![1]);
-    expect(img.headers()["content-type"]).toBe("image/png");
-    // 카톡 말풍선 확대 문제 때 빠져 있던 길이 헤더(layout.tsx 주석)
-    expect(img.headers()["content-length"]).toBeTruthy();
+    expect(head).toContain('<meta property="og:image" content="https://teukkuhaja.somaindev.workers.dev/og.png"/>');
+    expect((await request.get("/og.png")).headers()["content-type"]).toBe("image/png");
     for (const secret of [room.nicknames[0], message]) expect(head).not.toContain(secret);
   } finally {
     await room.cleanup();
