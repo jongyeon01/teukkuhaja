@@ -1,6 +1,6 @@
 -- 트리 RPC(PRD-API명세): place/update/delete_ornament, toggle_lights, set_hidden, Realtime 브로드캐스트.
 begin;
-select plan(26);
+select plan(27);
 
 create function pg_temp.as_user(p_id text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated')::text, true);
@@ -26,6 +26,12 @@ select is(to_jsonb(public.place_ornament((select v->>'room_code' from r where k 
   null, 'place: 공백만 메시지는 메시지 없음');
 select throws_ok(format('select public.place_ornament(%L, %L, 0.5, 0.5, null)', (select v->>'room_code' from r where k = 'room'), 'rocket'),
   'P0001', 'ERR-TREE-006', 'place: 카탈로그 밖 장식 종류');
+-- private 함수는 authenticated에 실행 권한이 없으므로 이 검사만 소유자 역할로 돌린다
+reset role;
+select lives_ok($$select private.check_ornament_input(k, 0.5, 0.5) from unnest(array[
+  'ball','star','bell','cane','gift','sock','snowman','cookie','hat','holly','mitten','snowflake']) k$$,
+  'place: 카탈로그 12종 모두 허용');
+set local role authenticated;
 select throws_ok(format('select public.place_ornament(%L, %L, 1.5, 0.5, null)', (select v->>'room_code' from r where k = 'room'), 'ball'),
   'P0001', 'ERR-TREE-006', 'place: 좌표 범위 밖');
 select throws_ok(format('select public.place_ornament(%L, %L, 0.5, 0.5, %L)', (select v->>'room_code' from r where k = 'room'), 'ball', repeat('가', 101)),

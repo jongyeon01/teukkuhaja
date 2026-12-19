@@ -117,6 +117,28 @@ test("TC-TREE-001-05 초기 조회 실패·오프라인 → 안내와 재시도,
   }
 });
 
+// 팔레트(클라이언트 ORNAMENT_KINDS)와 서버 허용 목록이 어긋나면 그 종류에서 ERR-TREE-006으로 실패한다
+test("장식 카탈로그 12종을 팔레트에서 모두 달 수 있다", async ({ page }) => {
+  const names = ["방울", "별", "종", "사탕 지팡이", "선물 상자", "양말", "눈사람", "진저브레드", "산타 모자", "호랑가시나무", "벙어리장갑", "눈꽃"];
+  const room = await seedRoom(1);
+  try {
+    await enter(page, room);
+    await expect(page.getByRole("group", { name: "장식 고르기" }).getByRole("button")).toHaveCount(names.length);
+    for (const [i, name] of names.entries()) {
+      await page.getByRole("button", { name, exact: true }).click();
+      await tapTree(page, 0.3 + (i % 4) * 0.12, 0.35 + Math.floor(i / 4) * 0.15);
+      const sheet = page.getByRole("dialog", { name: `${name} 달기` });
+      await sheet.getByRole("button", { name: "달기" }).click();
+      await expect(sheet).toBeHidden();
+      await expect(markers(page)).toHaveCount(i + 1);
+    }
+    await expect.poll(async () => (await roomState(room.code)).ornaments.length).toBe(names.length);
+    expect(new Set((await roomState(room.code)).ornaments.map((o) => o.kind)).size).toBe(names.length);
+  } finally {
+    await room.cleanup();
+  }
+});
+
 test("TC-TREE-002-01 고르고 탭해서 놓기 → 서버에 같은 위치로 저장", async ({ page }) => {
   const room = await seedRoom(1);
   try {
