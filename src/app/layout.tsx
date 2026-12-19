@@ -17,7 +17,8 @@ export const metadata: Metadata = {
   openGraph: {
     title: "트꾸하자 — 같이 트리 꾸미자 🎄",
     description: "링크 하나로 친구들과 같은 크리스마스 트리를 함께 꾸며요",
-    images: [{ url: "/og.png", width: 1200, height: 630 }],
+    // 카카오톡은 이미지를 주소 기준으로 캐시해서 같은 이름으로 바꾸면 예전 이미지가 계속 나온다. 이미지를 바꿀 때는 파일 이름도 바꾼다
+    images: [{ url: "/og-v2.png", width: 1200, height: 630 }],
   },
 };
 
