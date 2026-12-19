@@ -9,7 +9,8 @@ Next.js + Supabase(익명 인증·RLS·Realtime) + Cloudflare Workers. 기획 �
 
 - 개발 서버: `npm run dev:vinext` (Vite, 포트 3001)
 - 빌드: `npm run build:vinext`
-- 배포: `npm run deploy:vinext`
+- 배포: `npm run deploy:vinext` (`cf deploy`; 빌드 포함, 먼저 `npx cf auth login`. `.env.local`이 운영 값이고 `NEXT_PUBLIC_*`는 공개 번들에 실리므로 Turnstile은 사이트 키만 둔다)
+- 운영 DB 스키마: `supabase/migrations/`를 운영 프로젝트에 적용해야 한다(배포만으로는 안 들어간다)
 - 린트: `npm run lint`
 - 단위 테스트: `npm test` (Vitest, `src/**/*.test.ts`)
 - DB 테스트: `npm run test:db` (pgTAP, `supabase/tests/`; Docker 실행 + `npx supabase start` 필요)
