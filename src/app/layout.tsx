@@ -17,8 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "트꾸하자 — 같이 트리 꾸미자 🎄",
     description: "링크 하나로 친구들과 같은 크리스마스 트리를 함께 꾸며요",
-    // 이미지는 파일 규칙 app/opengraph-image.png로 둔다. public/ 정적 자산은 Content-Length 없이 청크로 나가고
-    // Range를 받지 않는데, 그때 카톡 말풍선이 이미지 일부만 확대해 보여줬다. 파일 규칙은 워커가 길이와 내용 해시 주소를 붙여 준다
+    images: [{ url: "/og.png", width: 1200, height: 630 }],
   },
 };
 

@@ -1261,3 +1261,8 @@
     - 운영 빌드 `<head>`에 `og:image`가 내용 해시가 붙은 주소(`/opengraph-image.png?…`)로 나오고, `og:image:type`과 `alt`도 생긴다. 이미지 응답에는 `content-length`가 있다.
   - **테스트:** TC-OG-001-01이 경로와 `content-type`, `content-length`를 검사하도록 고쳤다. 개발 서버에서는 파일 규칙 이미지 주소가 localhost로 나와서 경로만 검사한다. 4/4 통과.
   - **원인:** 길이 헤더가 원인인지는 아직 추정이다. 배포 뒤 카톡 말풍선에서 확인한다. 이번에도 확대되면 scored 이미지 주소를 임시로 걸어 이미지 문제인지 페이지·메타 문제인지 나눠 본다.
+- **후속 4: 최초 OG 이미지로 되돌림(사용자 요청)**
+  - `public/og.png`, `layout.tsx`의 `openGraph.images`, `e2e/security.spec.ts`를 `1cd8b90`(오늘 OG 작업 전) 상태와 똑같이 되돌렸다. `app/opengraph-image.png`와 alt 파일은 지웠다.
+  - 파비콘·`icon.svg`·`apple-icon.png`는 그대로 둔다.
+  - 최초 이미지도 카톡 말풍선에서 일부만 확대돼 보였다. 그 문제는 해결하지 않은 채로 남는다.
+  - 확인: `build:vinext` 성공, `e2e/security.spec.ts` 4/4 통과. 첫 실행에서 TC-ABUSE-002-01(captcha 거부)이 한 번 실패했고 재실행에서 통과했다. OG와 관계없는 테스트이며 원인은 확인하지 못했다.
