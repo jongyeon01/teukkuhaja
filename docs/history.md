@@ -1133,3 +1133,19 @@
   - 390·1280px 캡처: 390px 접속자 카드는 아바타 3개만 가로로 보이고, 1280px은 이름 목록 그대로다. 390px 입장 화면에서 배너를 펼쳐도 제목·닉네임 입력칸이 위에 그대로 보인다.
   - 작업 중 접속자 카드 테스트가 수정 전 코드에서 시간 초과로 실패한 두 번, 시드한 익명 사용자 10명이 지워지지 않고 남았다(시간 초과 뒤 정리 단계가 끝나지 못한 것으로 추정). DB 테스트 `purge` 건수 검사가 이 때문에 실패해 알게 됐고, 로컬에서 지웠다. 임시 캡처·스크롤 확인 스크립트(정리 훅 없음)가 만든 브라우저 사용자 3명도 지웠다. 최종 로컬 `auth.users`·`rooms` 0건, `launched_at` null.
 - **남은 것:** 운영 배포 후 응답 헤더·CSP 위반 재확인, TC-MEAS-003-02(Clarity 녹화), Android 뒤로가기·카카오톡 인앱(OQ-008), PLAN H-03 GA 문구(사용자 승인 필요).
+
+## 2026-12-18~19 — 4단계 출시 전 확인 1: 운영 DB·배포·Turnstile 키 (브랜치 `fix/prod-deploy`)
+
+- **운영 DB가 비어 있었다(2026-12-18 발견):** 배포 직전 확인에서 운영 프로젝트의 마이그레이션 이력·public 테이블·함수가 모두 0개였다. 그대로 배포했다면 방 만들기 RPC가 없어 첫 동작부터 실패했다.
+  - 적용(사용자 결정 A안: Supabase MCP `apply_migration`): `schema`·`rls_read`·`rpc`는 MCP로 적용했다. `banned_terms_seed`(92KB)는 사용자가 SQL Editor에 파일을 그대로 붙여 넣어 실행했고, 이력은 `schema_migrations`에 따로 기록했다.
+  - 운영 이력의 버전은 로컬 파일명이 아니라 적용 시각(20261218…)이다. 나중에 CLI `db push`를 쓰면 `supabase migration repair`로 맞춰야 한다.
+  - 검증(직접 실행): 테이블 12·public RPC 15·private 함수 24·정책 7·트리거 3. 금칙어 3,918행(ban 3,896·allow 22)이 로컬 파일과 md5까지 같다. 보이지 않는 문자가 든 함수 4개(`grapheme_length` 등)의 본문 md5가 로컬과 같다. `is_banned('시발')=true`, 가족 이모지 1글자. `launched_at`은 null.
+  - Supabase 보안 advisor 경고(security definer RPC 실행 허용, 익명 사용자 정책, 정책 없는 RLS 테이블, 상수 함수 search_path)는 모두 설계 의도다.
+- **배포 명령 고침:** `deploy:vinext`의 `vinext-cloudflare`가 설치돼 있지 않아 `command not found`였다. 이 프로젝트는 `cloudflare.config.ts`(`cf/config`)로 설정돼 있어 `cf deploy`로 바꿨다. `cf auth login`(OAuth) 후 배포한다.
+- **Turnstile 비밀 키가 공개 번들에 실렸다(2026-12-19):**
+  - 증상: 운영 `/new`에서 Turnstile 오류 400020(Invalid sitekey)이 났고, 아무도 방을 만들 수 없었다.
+  - 원인: `.env.local`의 `NEXT_PUBLIC_TURNSTILE_SITE_KEY`에 35자 값이 있었다. 위젯(`soma-teukkuhaja-widget`) 사이트 키는 24자다(`cf turnstile widgets list`로 대조). 35자는 비밀 키 형식이라, 비밀 키가 공개 JS 청크에 실린 것으로 본다.
+  - 조치: 사용자가 비밀 키를 1회 교체했다. 사이트 키를 24자 위젯 값으로 바꿔 재배포했다(Version `5a216d0b`). 운영 JS 22개에서 35자 `0x4AAA` 값 0건, 이전 청크는 404다.
+  - **남은 것:** 비밀 키를 1회 교체한 뒤 새 값을 같은 변수에 넣어 한 번 더 배포했다. 그래서 두 번째 비밀 키도 공개됐다. 교체는 2시간 간격 제한이 있어, 15:10 이후 한 번 더 교체하고 새 값은 Supabase에만 넣는다.
+- **운영 확인:** 자산 14개가 새 빌드와 일치하고, `/`·`/privacy`·`/t/…`·`/og.png`가 200이다. CSP·HSTS·Referrer-Policy·nosniff 헤더가 있다. 랜딩과 `/new`에서 CSP 위반 0건. 사용자가 운영에서 방 만들기와 장식 1개를 확인했고, DB에 방 1·참여자 1·장식 1(`first_ornament_at` 기록)이 남았다. 이 방은 `launched_at`보다 먼저 생겨 판정에서 제외된다.
+- **알아 둘 것:** 로컬·E2E는 Turnstile 테스트 키(항상 통과)를 써서 키가 엉뚱한 자리에 들어간 실수를 잡지 못한다. 운영 배포 뒤에는 공개 번들에 비밀 형식 값이 없는지 검사한다.
