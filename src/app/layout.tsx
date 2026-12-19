@@ -17,7 +17,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: "트꾸하자 — 같이 트리 꾸미자 🎄",
     description: "링크 하나로 친구들과 같은 크리스마스 트리를 함께 꾸며요",
-    images: [{ url: "/og.png", width: 1200, height: 630 }],
+    siteName: "트꾸하자",
+    locale: "ko_KR",
+    type: "website",
   },
 };
 

@@ -1266,3 +1266,28 @@
   - 파비콘·`icon.svg`·`apple-icon.png`는 그대로 둔다.
   - 최초 이미지도 카톡 말풍선에서 일부만 확대돼 보였다. 그 문제는 해결하지 않은 채로 남는다.
   - 확인: `build:vinext` 성공, `e2e/security.spec.ts` 4/4 통과. 첫 실행에서 TC-ABUSE-002-01(captcha 거부)이 한 번 실패했고 재실행에서 통과했다. OG와 관계없는 테스트이며 원인은 확인하지 못했다.
+- **후속 5: scored와 같은 방식의 코드 생성 OG(사용자 요청 "혼자 마음대로 바꾸지 말고 같은 방식으로")**
+  - **기준:** 사용자 프로젝트 scored의 `src/app/opengraph-image.tsx`, `src/lib/og-card.tsx`, `layout.tsx` metadata.
+  - **scored와 같게 한 것:**
+    - `app/opengraph-image.tsx`가 `next/og`의 `ImageResponse`로 그린다. `alt`, `size`(1200×630), `contentType`(png)을 내보낸다.
+    - 카드는 `src/lib/og-card.tsx`의 `DefaultOg`·`OG_SIZE`·`ogFonts`다.
+    - 구성은 로고(트리 아이콘 + 워드마크) → 랜딩 헤드라인 2줄 → 보조 한 줄이다.
+    - scored 실측 기준을 그대로 따랐다: 안전영역 x120–1080·y63–567(padding 72/120), 보조 문구 56px.
+    - `layout.tsx` openGraph에서 `images`를 빼고 `siteName`·`locale: ko_KR`·`type: website`를 넣었다. `public/og.png`는 지웠다.
+  - **사용자 결정:** 내용은 scored 구성 그대로. 배경은 paper, 제목은 Gaegu, 보조 문구는 IBM Plex Sans KR.
+  - **Workers 때문에 다르게 한 것 2가지:**
+    - 글꼴 읽기: scored처럼 `readFile(process.cwd()/node_modules/…)`을 쓰면 Workers에 그 파일이 없다. top-level이라 워커 전체가 시작하지 못했다(로컬 vite preview에서 재현). 그래서 글꼴은 Vite `?inline`, 아이콘은 `?raw`로 빌드 때 번들에 넣는다.
+    - 글꼴 조각: @fontsource는 unicode-range 조각만 있고 satori는 woff2를 못 읽는다. 그래서 카드 글자를 덮는 woff 조각만 넣었다(Gaegu 6개, Plex 5개, 약 185KB). 같은 이름으로 넘기면 satori가 한 조각만 써서 대부분 글자가 다른 글꼴로 나왔다(로컬 렌더 확인). 그래서 조각마다 이름을 달리하고 fontFamily를 목록으로 줬다.
+  - **테스트:**
+    - `src/lib/og-card.test.ts`: 문구로 필요한 조각을 다시 계산해 import 목록과 비교한다. 조각 하나를 빼면 실패하는 것을 확인했다.
+    - `src/vite-env.d.ts`: `vite/client` 타입 참조를 추가했다.
+    - TC-OG-001-01: `/opengraph-image?<hash>` 경로, 200, png를 검사한다.
+  - **확인:**
+    - `build:vinext` 성공. 로컬 Workers(vite preview)에서 head 메타가 scored와 같은 항목으로 나온다(site_name·type·locale·image type/alt). 이미지 렌더 결과를 눈으로 확인했다.
+    - 워커 번들 gzip 약 1.5MB(무료 한도 3MB 안).
+    - `npm test` 49/49, `e2e/security.spec.ts` 4/4, `eslint src e2e` 0건. `tsc`는 기존 `.next/types` 3건만 남는다.
+    - `npm run lint` 전체 실행의 165건은 모두 빌드 산출물 `.cloudflare/output`에서 나온다. 이번 변경과 관계없다.
+  - **남은 위험:**
+    - 이미지 응답은 scored(Vercel)와 달리 `Content-Length` 없이 청크로 나간다.
+    - 첫 렌더가 로컬에서 약 0.1~0.8초 걸렸다. 무료 플랜 CPU 10ms를 넘으므로 유료 전환(12-21) 전에는 1102로 실패할 수 있다.
+    - 카톡 말풍선 확대 문제가 해결되는지는 배포 뒤 확인한다.
