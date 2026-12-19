@@ -1287,7 +1287,10 @@
     - 워커 번들 gzip 약 1.5MB(무료 한도 3MB 안).
     - `npm test` 49/49, `e2e/security.spec.ts` 4/4, `eslint src e2e` 0건. `tsc`는 기존 `.next/types` 3건만 남는다.
     - `npm run lint` 전체 실행의 165건은 모두 빌드 산출물 `.cloudflare/output`에서 나온다. 이번 변경과 관계없다.
+  - **추가 확인:**
+    - `og:image` 주소의 `?해시`는 vinext가 `opengraph-image.tsx` 파일 내용으로만 만든다(`metadata-route-build-data.js`, sha1). 그래서 `og-card.tsx`만 바꾸면 주소가 그대로다. 실제로 글꼴을 고치기 전과 뒤 빌드의 해시가 같았다. 대책으로 `opengraph-image.tsx`에 "카드 버전" 주석을 두고, 카드를 바꿀 때 숫자를 올린다.
+    - 길이 헤더를 붙이려고 버퍼에 받아 `new Response`로 돌려줘 봤다. vinext가 다시 스트림으로 감싸 여전히 청크로 나가서 되돌렸다.
   - **남은 위험:**
-    - 이미지 응답은 scored(Vercel)와 달리 `Content-Length` 없이 청크로 나간다.
+    - 이미지 응답은 scored(Vercel)와 달리 `Content-Length` 없이 청크로 나간다. 위처럼 코드로는 바꾸지 못했다.
     - 첫 렌더가 로컬에서 약 0.1~0.8초 걸렸다. 무료 플랜 CPU 10ms를 넘으므로 유료 전환(12-21) 전에는 1102로 실패할 수 있다.
     - 카톡 말풍선 확대 문제가 해결되는지는 배포 뒤 확인한다.
