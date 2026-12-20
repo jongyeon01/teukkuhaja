@@ -28,3 +28,12 @@ test("TC-LAND-002-01 예고 배너는 01-24 00:00 KST부터", async ({ page }) =
   await page.reload();
   await expect(page.getByRole("status")).toHaveText(NOTICE);
 });
+
+test("TC-LAND-003-01 자주 묻는 질문: 질문을 누르면 답이 펼쳐진다", async ({ page }) => {
+  await page.goto("/");
+  const faq = page.getByRole("region", { name: "자주 묻는 질문" });
+  const answer = faq.getByText("트리 하나에 최대 5명이에요.", { exact: false });
+  await expect(answer).toBeHidden();
+  await faq.getByText("몇 명까지 함께 꾸밀 수 있나요?").click();
+  await expect(answer).toBeVisible();
+});

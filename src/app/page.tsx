@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Ornament, type OrnamentKind } from "@/components/Ornament";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TreeArt } from "@/components/TreeArt";
+import { Faq } from "./_landing/Faq";
 import { SeasonNoticeBanner, StartOrEnded } from "./_landing/SeasonAware";
 
 // 시안 Main.dc.html의 장식 위치(트리 영역 비율)·크기·기울기
@@ -47,6 +48,7 @@ export default function LandingPage() {
           </div>
         </div>
       </main>
+      <Faq />
       <footer className="px-6 pb-4 text-center text-body-sm">
         <Link href="/privacy" className="inline-flex min-h-11 items-center px-2 text-ink-soft underline">
           개인정보 처리방침
