@@ -30,10 +30,18 @@ test("TC-LAND-002-01 예고 배너는 01-24 00:00 KST부터", async ({ page }) =
 });
 
 test("TC-LAND-003-01 자주 묻는 질문: 질문을 누르면 답이 펼쳐진다", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-21T12:00:00+09:00"));
   await page.goto("/");
   const faq = page.getByRole("region", { name: "자주 묻는 질문" });
   const answer = faq.getByText("트리 하나에 최대 5명이에요.", { exact: false });
   await expect(answer).toBeHidden();
   await faq.getByText("몇 명까지 함께 꾸밀 수 있나요?").click();
   await expect(answer).toBeVisible();
+});
+
+test("TC-LAND-003-02 시즌 종료 후 자주 묻는 질문 없음", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-02-01T00:00:00+09:00"));
+  await page.goto("/");
+  await expect(page.getByText(ENDED)).toBeVisible();
+  await expect(page.getByRole("region", { name: "자주 묻는 질문" })).toHaveCount(0);
 });

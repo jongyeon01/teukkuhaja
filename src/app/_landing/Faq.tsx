@@ -1,7 +1,12 @@
-import { FAQ } from "@/lib/faq";
+"use client";
 
-// 펼침은 <details>로 한다. JS 없이 열리고 키보드·스크린리더 동작이 브라우저 기본으로 따라온다
+import { FAQ } from "@/lib/faq";
+import { useSeasonPhase } from "@/lib/season";
+
+// 펼침은 <details>로 한다. 키보드·스크린리더 동작이 브라우저 기본으로 따라온다.
+// 시즌 종료 뒤에는 데이터가 지워져 답(초대·장식·삭제 예정)이 사실과 달라지므로 숨긴다(SCR-001 Empty 상태)
 export function Faq() {
+  if (useSeasonPhase() === "ended") return null;
   return (
     <section aria-labelledby="faq-title" className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-6 pt-8 pb-10">
       <h2 id="faq-title" className="font-hand text-title">
