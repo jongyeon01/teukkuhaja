@@ -1364,3 +1364,9 @@
   - 요청마다 남는 호출 기록(`invocationLogs`)은 끈다. 요청 주소에 방 코드(`/t/[code]`)가 들어가고 요청 정보도 함께 남기 때문이다. 콘솔 출력과 예외만 남긴다. vinext는 요청 처리 오류를 `console.error`로 찍는다(`node_modules/vinext/dist/server/request-error-log.js`).
   - 설정 형식 근거: `@cloudflare/config`의 `WorkerConfig.observability` 타입(`node_modules/@cloudflare/config/dist/public-CyrLrvy8.d.mts`).
 - **적용:** 설정은 다음 배포부터 반영된다. 무료 플랜의 Workers Logs 한도와 보관 기간은 확인하지 못했다.
+
+## 2026-12-22 — 출시일을 12-22로 변경 (브랜치 `docs/launch-1222`)
+
+- **결정(사용자, 2026-12-22):** 출시일을 2026-12-21에서 2026-12-22(화)로 미룬다. 12-21에 운영 주소 변경(`somaindev` → `bankanindev`)과 `/new` 500으로 출시 게이트를 통과하지 못했다(위 항목).
+- **반영:** PRD 19 출시 목표일(1.0.6, 표본 수집 기간 약 9일), `docs/schedule.md` 확정 기한·5단계·6단계, 구글 캘린더의 '5. 출시'·'6. 운영 관찰' 일정.
+- `CLAUDE.md`의 "출시 목표 2026-12-21" 문구는 CLAUDE.md 갱신 규칙(목적·명령어·아키텍처·원칙 변경 시에만)에 따라 두었다. 일정 원본은 `docs/schedule.md`다.
