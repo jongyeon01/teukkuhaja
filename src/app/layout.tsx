@@ -12,7 +12,7 @@ import { TRANSFERS } from "@/lib/privacy";
 export const metadata: Metadata = {
   title: "트꾸하자",
   description: "친구들과 함께 트리를 꾸며요. 링크 하나로 최대 5명, 가입 없이 바로",
-  metadataBase: new URL("https://teukkuhaja.somaindev.workers.dev"),
+  metadataBase: new URL("https://teukkuhaja.bankanindev.workers.dev"),
   // 링크 미리보기(REQ-OG-001). 루트 layout에 두어 /와 /t/[code]가 같은 고정 값을 쓴다. 방 내용은 넣지 않는다(BR-003)
   openGraph: {
     title: "트꾸하자 — 같이 트리 꾸미자 🎄",
