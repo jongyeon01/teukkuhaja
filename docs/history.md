@@ -1356,3 +1356,11 @@
 - **원인:** 확인하지 못했다. 배포 직후 잠시 500이 나다 정상이 되는 양상이지만, `b3900187`은 배포 12분 뒤에도 500이었으므로 설명이 다 되지 않는다. Worker 관측 기능이 꺼져 있어 오류 메시지가 없다.
 - **사용자 확인(00:35 KST):** 운영에서 방 만들기와 장식 달기 성공. DB에 00:35:16 방 1개(참여자 1, 장식 1), 최근 1시간 익명 사용자 1명. Turnstile 새 비밀 키로 익명 로그인이 통과한 것이다. `launched_at`은 아직 null이라 이 방은 판정에서 빠진다.
 - **남은 위험:** 재발하면 원인을 잡을 수 있도록 Worker 관측(로그) 켜기를 제안한다(사용자 결정 필요).
+
+## 2026-12-22 — Worker 로그 켜기 (브랜치 `feat/worker-logs`)
+
+- **이유:** 운영 `/new` 500의 오류 메시지가 남지 않아 원인을 확인하지 못했다(위 항목).
+- **변경:** `cloudflare.config.ts`에 `observability: { enabled: true, logs: { enabled: true, invocationLogs: false } }`를 넣었다. 빌드 결과 `worker.config.json`에 같은 값이 들어간 것을 확인했다.
+  - 요청마다 남는 호출 기록(`invocationLogs`)은 끈다. 요청 주소에 방 코드(`/t/[code]`)가 들어가고 요청 정보도 함께 남기 때문이다. 콘솔 출력과 예외만 남긴다. vinext는 요청 처리 오류를 `console.error`로 찍는다(`node_modules/vinext/dist/server/request-error-log.js`).
+  - 설정 형식 근거: `@cloudflare/config`의 `WorkerConfig.observability` 타입(`node_modules/@cloudflare/config/dist/public-CyrLrvy8.d.mts`).
+- **적용:** 설정은 다음 배포부터 반영된다. 무료 플랜의 Workers Logs 한도와 보관 기간은 확인하지 못했다.
