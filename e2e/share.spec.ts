@@ -237,9 +237,10 @@ test("TC-SHARE-003-03 이미지 생성 실패 → 안내, 저장 버튼 비활�
 });
 
 test("TC-SHARE-003-04 인앱 브라우저 → 다운로드 대신 이미지·안내, image_saved 기록", async ({ browser }) => {
+  // 휴대폰은 안내 페이지로 막히므로(src/proxy.ts) 인앱 경로는 태블릿 카카오톡으로 확인한다
   const ctx = await browser.newContext({
     userAgent:
-      "Mozilla/5.0 (Linux; Android 14; SM-S918N Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 KAKAOTALK/10.8.0 (INAPP)",
+      "Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 10.9.0",
   });
   const page = await ctx.newPage();
   const room = await seedRoom(1);
