@@ -1370,3 +1370,14 @@
 - **결정(사용자, 2026-12-22):** 출시일을 2026-12-21에서 2026-12-22(화)로 미룬다. 12-21에 운영 주소 변경(`somaindev` → `bankanindev`)과 `/new` 500으로 출시 게이트를 통과하지 못했다(위 항목).
 - **반영:** PRD 19 출시 목표일(1.0.6, 표본 수집 기간 약 9일), `docs/schedule.md` 확정 기한·5단계·6단계, 구글 캘린더의 '5. 출시'·'6. 운영 관찰' 일정.
 - `CLAUDE.md`의 "출시 목표 2026-12-21" 문구는 CLAUDE.md 갱신 규칙(목적·명령어·아키텍처·원칙 변경 시에만)에 따라 두었다. 일정 원본은 `docs/schedule.md`다.
+
+## 2026-12-22 — `/new` 500 원인 확인: 환경값 없이 빌드된 배포 (브랜치 `docs/new-500-env-missing`)
+
+- **현상(16시대 KST):** 운영 `/new` 500("This page couldn't load"), `/` 200. 운영 버전 `688ba310`(00:45:45 KST 업로드, `cf_cli`).
+- **오류(Workers Logs):** `Error: supabaseUrl is required.`(`ssr/_next/static/EntryForm-DHwL21QF.js`) → `[vinext] Server render error`. SSR에서 `src/lib/supabase.ts`의 `createClient`가 빈 URL을 받았다.
+- **근거:** `cf workers versions get --include modules`로 받은 `688ba310` SSR 청크에는 `qa(process.env.NEXT_PUBLIC_SUPABASE_URL, …)`가 치환되지 않고 남아 있고, 직전 `87c911d5`(00:41, 이 폴더 배포)에는 값이 들어 있다. 운영 CSP `connect-src`에도 Supabase 주소가 비어 있었다(`next.config.ts`도 빈 값을 읽음). vinext는 빌드 시 `process.env`의 `NEXT_PUBLIC_*`만 치환한다(`node_modules/vinext/dist/index.js` `getNextPublicEnvDefines`). 즉 빌드 전체가 `.env.local`을 읽지 못했다.
+- **빌드 위치:** 확인하지 못했다. 00:45 전후 이 폴더의 빌드 산출물(`.cloudflare/output`, 마지막 00:41:40), zsh 기록, 이 프로젝트 Claude Code 세션 기록에 해당 배포가 없다. `.env.local`이 없는 다른 곳에서 배포된 것으로 추정한다. 12-19 `85692d79`, 12-22 00:18 `b3900187`도 같은 증상이었다.
+- **복구:** 사용자가 이 폴더에서 `npm run deploy:vinext` 재배포(버전 `a1f041db`). `/`·`/new`·`/privacy` 3회 모두 200, CSP `connect-src`에 Supabase 주소, SSR 청크에 URL 치환 확인.
+- **재발 방지(사용자 결정):** `next.config.ts`를 함수형 설정으로 바꿔, `PHASE_PRODUCTION_BUILD`에서 `NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`·`NEXT_PUBLIC_TURNSTILE_SITE_KEY` 중 하나라도 비면 빌드를 실패시킨다. GA·Clarity는 값이 없으면 분석만 꺼지게 되어 있어 뺐다. `vite build`는 이 phase로 설정을 읽는다(`node_modules/vinext/dist/index.js:1708`), 개발 서버는 `PHASE_DEVELOPMENT_SERVER`라 검사하지 않는다.
+  - 확인: 값을 비운 빌드는 exit 1과 누락 키 메시지, 정상 빌드는 exit 0에 SSR 청크 미치환 0건, 값을 비운 `vite dev`는 `/` 200, 단위 49/49 통과, `next.config.ts` lint 0건.
+  - 참고: 빌드 뒤 `npm run lint`가 `.cloudflare/output` 산출물까지 검사해 오류 165건이 나온다(이번 변경과 무관, 미조치).
