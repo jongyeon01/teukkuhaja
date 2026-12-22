@@ -332,11 +332,11 @@ test("TC-MEAS-001-02 동시 접속 도달 시각은 두 번째 참여자 접속 
   }
 });
 
-test("390px 5명 접속: 접속자 카드가 트리 오른쪽 위(0.8, 0.4)를 덮지 않아 그 자리에 장식을 달 수 있다", async ({ page }) => {
+test("최소 지원 폭 768px 5명 접속: 접속자 카드가 트리 오른쪽 위(0.8, 0.4)를 덮지 않아 그 자리에 장식을 달 수 있다", async ({ page }) => {
   const room = await seedRoom(5);
   const others: Awaited<ReturnType<typeof joinChannel>>[] = [];
   try {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 768, height: 1024 });
     await enter(page, room, 0);
     await expect(live(page)).toBeVisible();
     const { roomId, participants } = await roomState(room.code);

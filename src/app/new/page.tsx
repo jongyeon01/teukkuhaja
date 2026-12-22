@@ -1,4 +1,5 @@
 import { SiteHeader } from "@/components/SiteHeader";
+import { NarrowScreenNotice } from "@/components/NarrowScreenNotice";
 import { NewRoom } from "./NewRoom";
 
 export default function NewRoomPage() {
@@ -6,6 +7,7 @@ export default function NewRoomPage() {
     <div className="flex flex-1 flex-col">
       <SiteHeader />
       <NewRoom />
+      <NarrowScreenNotice />
     </div>
   );
 }

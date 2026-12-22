@@ -31,9 +31,9 @@ const ours = new Set([
   "survey_answered",
 ]);
 
-test("TC-MEAS-002-01 첫 방문: 배너, 도구 요청 0건, 390px에서도 제출 버튼·도구 막대가 가려지지 않음", async ({ page }) => {
+test("TC-MEAS-002-01 첫 방문: 배너, 도구 요청 0건, 최소 지원 폭 768px에서도 제출 버튼·도구 막대가 가려지지 않음", async ({ page }) => {
   const urls = toolRequests(page);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/");
   await expect(banner(page)).toBeVisible();
   await page.getByRole("link", { name: "우리 트리 만들기" }).click();
@@ -67,8 +67,8 @@ test("TC-MEAS-002-04 자세히 보기: GA·Clarity 각각 국외 이전 사항, 
   expect(urls).toEqual([]);
 });
 
-test("TC-MEAS-002-04b 390px 입장 화면에서 자세히 보기를 펼쳐도 제목·입력칸이 가려지지 않고, 접으면 제출 버튼이 다시 보인다", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("TC-MEAS-002-04b 최소 지원 폭 768px 입장 화면에서 자세히 보기를 펼쳐도 제목·입력칸이 가려지지 않고, 접으면 제출 버튼이 다시 보인다", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/new");
   const submit = page.getByRole("button", { name: "트리 만들기" });
   await expect(submit).toBeVisible();

@@ -97,13 +97,17 @@
     drop-shadow(0 -2px 0 #fff) drop-shadow(0 6px 6px rgb(31 42 68 / 0.22));
 }
 
-/* 모든 페이지 바탕은 모눈 종이: 24px 간격 1px 격자 두 방향 */
-body {
+/* 모든 페이지 바탕은 모눈 종이: 24px 간격 1px 격자 두 방향. 화면을 덮는 안내(NarrowScreenNotice)도 같은 바탕을 쓴다 */
+body,
+.paper-grid {
   background-color: var(--color-paper);
   background-image:
     linear-gradient(var(--color-paper-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--color-paper-grid) 1px, transparent 1px);
   background-size: 24px 24px;
+}
+
+body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: var(--text-body-md);

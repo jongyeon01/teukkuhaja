@@ -1,3 +1,4 @@
+import { NarrowScreenNotice } from "@/components/NarrowScreenNotice";
 import { RoomGate } from "./RoomGate";
 
 export default async function RoomPage({ params }: PageProps<"/t/[code]">) {
@@ -5,6 +6,7 @@ export default async function RoomPage({ params }: PageProps<"/t/[code]">) {
   return (
     <div className="flex flex-1 flex-col">
       <RoomGate code={code} />
+      <NarrowScreenNotice />
     </div>
   );
 }

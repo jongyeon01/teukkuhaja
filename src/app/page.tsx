@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NarrowScreenNotice } from "@/components/NarrowScreenNotice";
 import { Ornament, type OrnamentKind } from "@/components/Ornament";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TreeArt } from "@/components/TreeArt";
@@ -62,6 +63,7 @@ export default function LandingPage() {
           by BANKAN
         </a>
       </footer>
+      <NarrowScreenNotice />
     </div>
   );
 }
