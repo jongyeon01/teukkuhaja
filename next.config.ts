@@ -1,4 +1,14 @@
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+
+// NEXT_PUBLIC_* 값은 빌드할 때 .env.local에서 번들로 치환된다. Worker 런타임에는 값이 없어,
+// .env.local이 없는 곳에서 빌드하면 /new가 500이 된 채 배포된다(2026-12-19·12-22 장애, docs/history.md).
+// GA·Clarity는 값이 없으면 분석만 꺼지도록 만들어 두었으므로 검사하지 않는다.
+const REQUIRED_PUBLIC_ENV = [
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+  "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+];
 
 const isDev = process.env.NODE_ENV !== "production";
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -41,4 +51,12 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  if (phase === PHASE_PRODUCTION_BUILD) {
+    const missing = REQUIRED_PUBLIC_ENV.filter((key) => !process.env[key]);
+    if (missing.length > 0) {
+      throw new Error(`운영 빌드에 필요한 환경값이 없습니다: ${missing.join(", ")}. .env.local이 있는 폴더에서 빌드하세요.`);
+    }
+  }
+  return nextConfig;
+}
