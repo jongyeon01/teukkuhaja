@@ -29,6 +29,14 @@ export default function PcOnlyPage() {
         <Link href="/privacy" className="inline-flex min-h-11 items-center px-2 text-ink-soft underline">
           개인정보 처리방침
         </Link>
+        <a
+          href="https://www.jongyeon.dev"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center px-2 text-ink-soft underline"
+        >
+          by BANKAN
+        </a>
       </footer>
     </div>
   );
