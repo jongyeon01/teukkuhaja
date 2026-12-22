@@ -1381,3 +1381,18 @@
 - **재발 방지(사용자 결정):** `next.config.ts`를 함수형 설정으로 바꿔, `PHASE_PRODUCTION_BUILD`에서 `NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`·`NEXT_PUBLIC_TURNSTILE_SITE_KEY` 중 하나라도 비면 빌드를 실패시킨다. GA·Clarity는 값이 없으면 분석만 꺼지게 되어 있어 뺐다. `vite build`는 이 phase로 설정을 읽는다(`node_modules/vinext/dist/index.js:1708`), 개발 서버는 `PHASE_DEVELOPMENT_SERVER`라 검사하지 않는다.
   - 확인: 값을 비운 빌드는 exit 1과 누락 키 메시지, 정상 빌드는 exit 0에 SSR 청크 미치환 0건, 값을 비운 `vite dev`는 `/` 200, 단위 49/49 통과, `next.config.ts` lint 0건.
   - 참고: 빌드 뒤 `npm run lint`가 `.cloudflare/output` 산출물까지 검사해 오류 165건이 나온다(이번 변경과 무관, 미조치).
+
+## 2026-12-22 — 휴대폰 접속을 PC·태블릿 안내로 막기 (브랜치 `feat/phone-gate`)
+
+- **결정(사용자):** 트리 꾸미기는 PC에서 가장 잘 즐길 수 있다고 판단해, 메인을 포함한 모든 화면에서 휴대폰 접속을 안내 페이지로 완전히 막는다(계속하기 없음). 방 링크로 들어오면 방 전체 주소와 복사 버튼을 보여 준다. 11-25에 같은 결정(F-020)이 있었지만 11-29 재기획에서 빠졌고 코드로 만든 적은 없었다.
+- **구현:**
+  - `src/lib/device.ts` `isPhone`: UA에 `Mobi`가 있고 `iPad`·`Tablet`이 없으면 휴대폰. iPad 카카오톡 인앱 UA에도 `Mobile`이 들어 있어 iPad를 따로 뺐다. iPadOS Safari(Mac UA)와 Android 태블릿 Chrome(`Mobile` 없음)은 통과.
+  - `src/proxy.ts`: 휴대폰이면 `/pc`로 rewrite(주소창은 원래 주소). 같은 주소가 기기마다 다른 HTML이라 `Vary: User-Agent`를 붙인다. 예외: `/privacy`, `/pc`, `_next`, `opengraph-image`·아이콘, 확장자 있는 파일.
+  - `src/app/pc/`: 안내 페이지(CPY-PC-001~006). 주소는 하이드레이션 뒤 `location`에서 읽는다. 클립보드가 막히면 주소를 선택해 두고 길게 눌러 복사하라고 안내한다(ShareSheet와 같은 방식). `noindex`.
+- **문서:** PLAN v1.5.2(§15, §20, 변경 이력), PRD 01 v1.2.0(지원 환경), PRD 24 v1.2.0(휴대폰 안내 절), PRD 13 v1.0.4(CPY-PC-001~006), PRD 21 v1.0.7(28행 실기기 기준).
+- **테스트:**
+  - 단위 58/58(`device.test.ts` 9건 추가), E2E 107/107(`e2e/phone-gate.spec.ts` 6건 추가).
+  - `TC-SHARE-003-04`(인앱 저장 대체 안내)는 휴대폰 카카오톡 UA를 써서 안내 페이지에 막혔다. 인앱 경로는 태블릿 카카오톡에서 여전히 쓰이므로 UA를 iPad 카카오톡으로 바꿨다.
+  - 운영 빌드(`vite preview`): 휴대폰 UA로 `/`·`/new`·`/t/…`는 안내, `/privacy`는 원래 페이지, `/opengraph-image` 200, 데스크톱 UA는 원래 페이지. 휴대폰·데스크톱을 번갈아 3회 요청해도 섞이지 않았다. `/` 응답의 `cache-control: s-maxage=31536000`은 원래 값이고, `Vary`에 `User-Agent`가 들어간다.
+- **영향:** 휴대폰으로 링크를 받은 친구는 PC로 옮겨야 참여할 수 있어 H-01 표본이 줄 수 있다(PLAN 변경 이력에 기록). 휴대폰용 반응형 코드는 남겨 두었다(768px 미만 PC 창에서 쓰임).
+- **범위 밖:** OG 미리보기·공유 문구에 "PC에서 열어주세요" 추가(11-25 결정에 있었음)는 하지 않았다.
