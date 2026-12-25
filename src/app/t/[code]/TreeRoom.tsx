@@ -45,6 +45,14 @@ const LEAVE = new Set(["ERR-AUTH-002", "ERR-ROOM-003"]);
 
 // 이 브라우저에서 트리 화면이 열린 적이 있다는 표시. 나중에 참여자가 아니게 되면 해제 안내에 쓴다(RoomGate)
 export const memberKey = (code: string) => `tk:member:${code}`;
+// 도구 패널의 사용 방법 펼침 상태. 처음엔 펼쳐 두고, 사용자가 접거나 펼친 상태를 브라우저에 기억한다(방마다 조작이 같아 방 코드는 넣지 않는다)
+const GUIDE_OPEN_KEY = "tk:guide-open";
+const GUIDE = [
+  "장식을 고르고 트리를 눌러 달아요.",
+  "내 장식은 끌어서 옮기고, 눌러서 고쳐요.",
+  "친구 장식을 누르면 메시지가 보여요.",
+  "다 꾸몄으면 저장·공유로 이미지를 남겨요.",
+];
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const toOrn = (r: Orn): Orn => ({
   id: r.id,
@@ -123,6 +131,12 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
   const [toast, setToast] = useState<{ text: string; error: boolean } | null>(null);
   // 이번 방문에서 이미지 저장·결과물 공유에 성공했는지(설문 BR-017 ②)
   const [resultDone, setResultDone] = useState(false);
+  // TreeRoom은 RoomGate가 클라이언트에서 참여 확인 뒤에만 그리므로 렌더 중 localStorage를 읽어도 하이드레이션 불일치가 없다
+  const [guideOpen, setGuideOpen] = useState(() => localStorage.getItem(GUIDE_OPEN_KEY) !== "0");
+  function toggleGuide() {
+    localStorage.setItem(GUIDE_OPEN_KEY, guideOpen ? "0" : "1");
+    setGuideOpen(!guideOpen);
+  }
 
   // 서버 상태 전체를 화면에 반영한다. 이미 그린 장식의 key는 유지해(놓기 애니메이션 재생 방지) 아직 응답을 기다리는 임시 마커는 남긴다
   function applyTree(t: Tree) {
@@ -530,14 +544,50 @@ export function TreeRoom({ code, onLeave }: { code: string; onLeave: (errorId: s
               </button>
             ))}
           </div>
-          <p aria-live="polite" className="text-body-sm text-ink-soft">
-            {moving ? "옮길 곳을 눌러 주세요." : "장식을 고르고 트리를 눌러 달아요."}
-            {moving && (
-              <button type="button" onClick={() => setMoving(null)} className="ml-2 min-h-11 font-semibold text-ink underline">
-                취소
-              </button>
+          <div className="flex flex-col gap-1.5 border-t border-dashed border-line pt-2.5">
+            <button
+              type="button"
+              aria-expanded={guideOpen}
+              aria-controls="room-guide"
+              onClick={toggleGuide}
+              className="flex min-h-11 items-center justify-between text-[12px] font-semibold focus-visible:outline-2 focus-visible:outline-ink"
+            >
+              사용 방법
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+                className={`transition-transform duration-150 ease-out motion-reduce:transition-none ${guideOpen ? "rotate-180" : ""}`}
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+            {guideOpen && (
+              <ol id="room-guide" className="flex flex-col gap-[5px] text-[12px] leading-normal text-ink-soft">
+                {GUIDE.map((line, i) => (
+                  <li key={line}>
+                    <b className="text-ink">{i + 1}</b> {line}
+                  </li>
+                ))}
+                <li className="pt-0.5 text-[11.5px]">장식 1인 20개 · 메시지 100자까지</li>
+              </ol>
             )}
-          </p>
+            {/* 펼쳐 둔 동안은 1번 안내와 겹치므로 기본 안내를 비운다. 옮기기 안내는 그대로 보인다. 알림 영역은 항상 남겨 둔다 */}
+            <p aria-live="polite" className="text-body-sm text-ink-soft">
+              {moving ? "옮길 곳을 눌러 주세요." : guideOpen ? "" : "장식을 고르고 트리를 눌러 달아요."}
+              {moving && (
+                <button type="button" onClick={() => setMoving(null)} className="ml-2 min-h-11 font-semibold text-ink underline">
+                  취소
+                </button>
+              )}
+            </p>
+          </div>
           {hiddenOrns.length > 0 && (
             <button type="button" onClick={() => setSheet("hidden")} className="min-h-11 text-left text-body-sm font-semibold underline">
               숨긴 장식 {hiddenOrns.length}개 · 다시 보기

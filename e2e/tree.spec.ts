@@ -94,6 +94,32 @@ test("TC-TREE-001-04 만든 직후 첫 진입만 재입장 링크 패널이 열�
   await expect(panel).toHaveCount(0);
 });
 
+test("도구 패널 사용 방법: 처음엔 펼쳐 있고, 접은 상태는 다시 열어도 유지된다", async ({ page }) => {
+  const room = await seedRoom(1);
+  try {
+    await enter(page, room);
+    const toggle = page.getByRole("button", { name: "사용 방법" });
+    const guide = page.locator("#room-guide");
+    const hint = page.getByText("장식을 고르고 트리를 눌러 달아요.");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(guide.getByText("내 장식은 끌어서 옮기고, 눌러서 고쳐요.")).toBeVisible();
+    // 펼친 동안 1번 안내만 보이고 기본 안내 줄은 비어 있다
+    await expect(hint).toHaveCount(1);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(guide).toHaveCount(0);
+    await expect(hint).toBeVisible();
+
+    await page.reload();
+    await expect(treeReady(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: "사용 방법" })).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("#room-guide")).toHaveCount(0);
+  } finally {
+    await room.cleanup();
+  }
+});
+
 test("TC-TREE-001-05 초기 조회 실패·오프라인 → 안내와 재시도, 빈 트리를 보여 주지 않음", async ({ page }) => {
   const room = await seedRoom(1);
   try {
